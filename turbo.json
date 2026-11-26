@@ -9,11 +9,11 @@
     },
     "lint": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "../../oxlint/**", "../../.ox*.json"]
+      "inputs": ["$TURBO_DEFAULT$", "../../oxlint.config.ts"]
     },
     "lint:fix": {
       "dependsOn": ["^build"],
-      "inputs": ["$TURBO_DEFAULT$", "../../oxlint/**", "../../.ox*.json"]
+      "inputs": ["$TURBO_DEFAULT$", "../../oxlint.config.ts", "../../oxfmt.config.ts"]
     },
     "publint": {}
   }
