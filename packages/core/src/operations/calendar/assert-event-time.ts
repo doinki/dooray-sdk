@@ -3,7 +3,11 @@ import { z } from 'zod';
 import { DoorayError } from '../../errors/surface';
 
 const DATE_WITH_OFFSET = z.templateLiteral([z.iso.date(), z.enum(['+', '-']), z.iso.time({ precision: -1 })]);
-const DATE_TIME_WITH_OFFSET = z.iso.datetime({ offset: true });
+// Since zod 4.6 a datetime with `Z` or an offset requires seconds by default, so accept the minute-precision form explicitly as well.
+const DATE_TIME_WITH_OFFSET = z.union([
+  z.iso.datetime({ offset: true }),
+  z.iso.datetime({ offset: true, precision: -1 }),
+]);
 
 export function assertEventTime(startDate: string, endDate: string, wholeDayFlag: boolean): void {
   // The API stores dates sent without wholeDayFlag as a 24-hour timed event and rejects other mismatches and impossible dates or offsets with errors that name no field.

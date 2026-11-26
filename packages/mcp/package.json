@@ -44,12 +44,12 @@
   "dependencies": {
     "@dooray-sdk/client": "workspace:^",
     "@dooray-sdk/core": "workspace:^",
-    "@modelcontextprotocol/sdk": "^1.29.0",
-    "zod": "^4.4.3"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@modelcontextprotocol/inspector": "^0.22.0",
-    "typescript": "^6.0.3"
+    "@modelcontextprotocol/inspector": "^2.16.0",
+    "typescript": "^7.0.2"
   },
   "browserslist": [
     "node 22.12"
