@@ -49,6 +49,7 @@ jobs:
             local response_file http_code response_size
             response_file=$(mktemp)
             http_code=$(curl -sS \
+              --user-agent 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36' \
               --max-time 60 \
               --write-out '%{http_code}' \
               --output "$response_file" \
