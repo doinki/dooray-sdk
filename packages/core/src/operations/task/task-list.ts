@@ -23,7 +23,7 @@ export interface TaskListArgs {
   page?: number;
   parent?: string;
   projectId: string;
-  search?: string[];
+  search?: string;
   size?: number;
   sort?: TaskListSort;
   status?: string[];

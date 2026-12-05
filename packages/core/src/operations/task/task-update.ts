@@ -3,7 +3,7 @@ import type { Task, TaskPriority, TaskUpdateBody, TaskUserInput } from '@dooray-
 
 import type { BodyMimeType } from '../../constants/task';
 import { createMemberIdResolver } from '../../utils/resolve-member-id';
-import { toEmailUserRef, toMemberRef } from '../../utils/task-user-ref';
+import { toEmailUserRef, toGroupRef, toMemberRef } from '../../utils/task-user-ref';
 
 export interface TaskUpdateArgs {
   assignees?: string[];
@@ -26,7 +26,8 @@ interface TaskUpdateContext {
   args: TaskUpdateArgs;
 }
 
-type Recipients = Task['users']['to'];
+// `cc` is the wider of the two shapes: its group members have no `workflowId`.
+type Recipients = Task['users']['cc'];
 
 export async function runTaskUpdate({ api, args }: TaskUpdateContext) {
   const { result: task } = await api.projectTask.getById({ path: { taskId: args.id } });
@@ -71,10 +72,9 @@ async function resolveRecipients(
 }
 
 function keepRecipients(recipients: Recipients): TaskUserInput[] {
-  return recipients.flatMap((recipient): TaskUserInput[] => {
-    if (recipient.type === 'group')
-      return recipient.group.members.map((member) => toMemberRef(member.organizationMemberId));
-    if (recipient.type === 'emailUser') return [toEmailUserRef(recipient.emailUser)];
-    return [toMemberRef(recipient.member.organizationMemberId)];
+  return recipients.map((recipient) => {
+    if (recipient.type === 'group') return toGroupRef(recipient.group.projectMemberGroupId);
+    if (recipient.type === 'emailUser') return toEmailUserRef(recipient.emailUser);
+    return toMemberRef(recipient.member.organizationMemberId);
   });
 }

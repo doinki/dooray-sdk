@@ -39,10 +39,7 @@ const inputSchema = {
   page: pageSchema,
   parent: z.string().optional().describe("Parent task id; returns that task's subtasks."),
   ref: projectScopeShape.ref,
-  search: z
-    .array(z.string())
-    .optional()
-    .describe('Filter by exact task title; does not match partial titles or body text.'),
+  search: z.string().optional().describe('Filter by a substring of the task title; does not match body text.'),
   size: sizeSchema,
   sort: z
     .enum(SORT_OPTIONS)

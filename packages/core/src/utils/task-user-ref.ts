@@ -4,6 +4,10 @@ export function toMemberRef(organizationMemberId: string): TaskUserInput {
   return { member: { organizationMemberId }, type: 'member' };
 }
 
-export function toEmailUserRef(emailUser: { emailAddress: string; name: string }): TaskUserInput {
-  return { emailUser: { emailAddress: emailUser.emailAddress, name: emailUser.name }, type: 'emailUser' };
+export function toGroupRef(projectMemberGroupId: string): TaskUserInput {
+  return { group: { projectMemberGroupId }, type: 'group' };
+}
+
+export function toEmailUserRef(emailUser: { emailAddress: string; name: null | string }): TaskUserInput {
+  return { emailUser: { emailAddress: emailUser.emailAddress, name: emailUser.name ?? undefined }, type: 'emailUser' };
 }
