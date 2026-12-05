@@ -1,8 +1,10 @@
 // oxlint-disable no-await-in-loop
 
+import { isObjectLike } from './is-object-like';
 import { isPlainObject } from './is-plain-object';
-import type { CountedRestResponse, PageParams, PaginatedResponse } from './pagination';
+import type { PageParams, PaginatedResponse } from './pagination';
 import { computeHasNext, DEFAULT_PAGE, DEFAULT_SIZE } from './pagination';
+import { parseJson } from './parse-json';
 import type { RestRequestArgs, RestRequestInit } from './rest-request';
 import { appendSearchParams } from './rest-request';
 import type { RestResponse } from './rest-response';
@@ -92,7 +94,7 @@ export class DoorayClient {
   ): Promise<{ data: T; request: Request; response: Response }> {
     const { request, response } = await this.requestRaw(args, init);
 
-    const data = await response.json();
+    const data = parseJson(await response.text());
 
     if (!isRestResponse(data))
       throw await this.#notifyAndCreateError(request, response, makeContractViolationRestResponse('unexpected-shape'));
@@ -118,7 +120,7 @@ export class DoorayClient {
     return this.#request<T>(args, { ...init, method: 'POST' }).then(({ data }) => data);
   }
 
-  public async getPaginated<T extends CountedRestResponse>(
+  public async getPaginated<T extends { totalCount?: number | string } & RestResponse>(
     args: { params?: PageParams } & Omit<RestRequestArgs, 'params'>,
     init?: Omit<RequestInit, 'body'>,
   ): Promise<PaginatedResponse<T>> {
@@ -126,7 +128,8 @@ export class DoorayClient {
 
     const { data } = await this.#request<T>({ ...args, params: { ...rest, page, size } }, init);
 
-    const totalElements = Number(data.totalCount);
+    // Reservation list endpoints omit `totalCount` when the result is empty.
+    const totalElements = Number(data.totalCount ?? 0);
 
     return {
       ...data,
@@ -194,8 +197,11 @@ function isRedirectStatus(status: number): boolean {
 async function resolveErrorRestResponse(response: Response): Promise<RestResponse> {
   if (response.headers.get(CONTENT_TYPE_HEADER)?.includes(JSON_MIME_TYPE)) {
     try {
-      const data = await response.clone().json();
+      const data: unknown = await response.clone().json();
       if (isRestResponse(data)) return data;
+      // Some endpoints send an error header that carries only `resultMessage`.
+      if (isObjectLike(data) && isObjectLike(data.header) && typeof data.header.resultMessage === 'string')
+        return makeHttpErrorRestResponse(response, data.header.resultMessage);
     } catch {}
   }
 

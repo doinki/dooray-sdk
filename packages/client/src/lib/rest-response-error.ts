@@ -24,12 +24,12 @@ export function makeContractViolationRestResponse(reason: ContractViolationReaso
   };
 }
 
-export function makeHttpErrorRestResponse(response: Response): RestResponse {
+export function makeHttpErrorRestResponse(response: Response, message?: string): RestResponse {
   return {
     header: {
       isSuccessful: false,
       resultCode: -response.status,
-      resultMessage: [response.status, response.statusText].filter(Boolean).join(' '),
+      resultMessage: message || [response.status, response.statusText].filter(Boolean).join(' '),
     },
   };
 }

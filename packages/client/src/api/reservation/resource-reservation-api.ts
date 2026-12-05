@@ -1,5 +1,5 @@
 import type { DoorayClient } from '../../lib/dooray-client';
-import type { CountedRestResponse, PageParams } from '../../lib/pagination';
+import type { PageParams } from '../../lib/pagination';
 import type { RestRequestInit } from '../../lib/rest-request';
 import type { EmptyRestResponse, RestResponse } from '../../lib/rest-response';
 import { url } from '../../lib/url';
@@ -112,8 +112,9 @@ export type ResourceReservationListParams = {
   timeMin: string;
 } & PageParams;
 
-export interface ResourceReservationListResponse extends CountedRestResponse {
+export interface ResourceReservationListResponse extends RestResponse {
   result: ResourceReservation[];
+  totalCount?: number;
 }
 
 export interface ResourceReservationDetailResponse extends RestResponse {

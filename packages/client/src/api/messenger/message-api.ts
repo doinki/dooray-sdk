@@ -81,18 +81,19 @@ export class MessengerMessageApi {
 }
 
 export interface MessageSendDirectBody {
+  channelType?: 'directNotice';
   organizationMemberId: string;
   text: string;
 }
 
 export interface MessageSendDirectResponse extends RestResponse {
   result: {
-    channelId: number;
-    directMemberId: number;
+    channelId: string;
+    directMemberId: number | string;
     flags: number;
-    id: number;
+    id: string;
     mentionCount: number;
-    senderId: number;
+    senderId: string;
     sentAt: number;
     seq: number;
     text: string;
