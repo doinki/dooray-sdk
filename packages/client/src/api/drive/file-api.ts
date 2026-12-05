@@ -1,5 +1,5 @@
 import type { DoorayClient } from '../../lib/dooray-client';
-import type { PageParams } from '../../lib/pagination';
+import type { CountedRestResponse, PageParams } from '../../lib/pagination';
 import type { RestRequestInit } from '../../lib/rest-request';
 import type { EmptyRestResponse, RestResponse } from '../../lib/rest-response';
 import { url } from '../../lib/url';
@@ -99,7 +99,7 @@ export class DriveFileApi {
     },
     init?: RestRequestInit,
   ) {
-    return this.#client.get<DriveFileListResponse>(
+    return this.#client.getPaginated<DriveFileListResponse>(
       {
         params,
         path: url`drive/v1/drives/${path.driveId}/files`,
@@ -201,7 +201,8 @@ export class DriveFileApi {
 
 export type DriveFileType = 'file' | 'folder';
 
-export type DriveFileSubType = 'doc' | 'etc' | 'movie' | 'music' | 'photo' | 'root' | 'trash' | 'users' | 'zip';
+// Documented as `movie`, but the live API returns and accepts `video`.
+export type DriveFileSubType = 'doc' | 'etc' | 'music' | 'photo' | 'root' | 'trash' | 'users' | 'video' | 'zip';
 
 export interface DriveFile {
   annotations?: { favorited: boolean; favoritedAt: null | string };
@@ -228,9 +229,8 @@ export type DriveFileListParams = {
   type?: DriveFileType;
 } & PageParams;
 
-export interface DriveFileListResponse extends RestResponse {
+export interface DriveFileListResponse extends CountedRestResponse {
   result: DriveFile[];
-  totalCount?: number;
 }
 
 export interface DriveFileMetaResponse extends RestResponse {

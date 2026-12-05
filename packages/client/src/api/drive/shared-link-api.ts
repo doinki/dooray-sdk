@@ -1,5 +1,5 @@
 import type { DoorayClient } from '../../lib/dooray-client';
-import type { CountedRestResponse } from '../../lib/pagination';
+import type { CountedRestResponse, PageParams } from '../../lib/pagination';
 import type { RestRequestInit } from '../../lib/rest-request';
 import type { EmptyRestResponse, RestResponse } from '../../lib/rest-response';
 import { url } from '../../lib/url';
@@ -58,7 +58,7 @@ export class DriveSharedLinkApi {
     },
     init?: RestRequestInit,
   ) {
-    return this.#client.get<DriveSharedLinkListResponse>(
+    return this.#client.getPaginated<DriveSharedLinkListResponse>(
       {
         params,
         path: url`drive/v1/drives/${path.driveId}/files/${path.fileId}/shared-links`,
@@ -115,9 +115,9 @@ export interface DriveSharedLinkCreateResponse extends RestResponse {
   };
 }
 
-export interface DriveSharedLinkListParams {
+export type DriveSharedLinkListParams = {
   valid?: boolean;
-}
+} & PageParams;
 
 export interface DriveSharedLinkListResponse extends CountedRestResponse {
   result: DriveSharedLinkSummary[];
