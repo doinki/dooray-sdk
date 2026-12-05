@@ -64,7 +64,7 @@ export class WikiPageApi {
     { body, path }: { body: WikiPageMoveBody; path: { pageId: string; wikiId: string } },
     init?: RestRequestInit,
   ) {
-    return this.#client.post<EmptyRestResponse>(
+    return this.#client.post<WikiPageMoveResponse>(
       {
         body,
         path: url`wiki/v1/wikis/${path.wikiId}/pages/${path.pageId}/move`,
@@ -153,7 +153,7 @@ export interface WikiPage {
   files: Array<{ attachFileId?: string; id: string; name: string; size: number }>;
   id: string;
   images: Array<{ attachFileId?: string; id: string; name: string; size: number }>;
-  parentPageId?: string;
+  parentPageId?: null | string;
   referrers: Array<{ member: { organizationMemberId: string }; type: 'member' }>;
   root: boolean;
   subject: string;
@@ -214,6 +214,11 @@ export interface WikiPageMoveBody {
   targetParentPageId: string;
   targetWikiId?: string;
   withChildren?: boolean;
+}
+
+// Documented as `result: null`, but the live API returns the moved page.
+export interface WikiPageMoveResponse extends RestResponse {
+  result: { pageId: string; parentPageId: string; version: number; wikiId: string };
 }
 
 export interface WikiPageSharedLink {

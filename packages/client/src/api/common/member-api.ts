@@ -15,7 +15,7 @@ export class MemberApi {
     return this.#client.get<MemberDetailResponse>({ path: url`common/v1/members/${path.memberId}` }, init);
   }
 
-  public search({ params }: { params?: MemberSearchParams } = {}, init?: RestRequestInit) {
+  public search({ params }: { params: MemberSearchParams }, init?: RestRequestInit) {
     return this.#client.getPaginated<MemberSearchResponse>(
       {
         params,
@@ -48,7 +48,7 @@ export interface Member {
   englishName: null | string;
   externalEmailAddress: string;
   id: string;
-  idProviderType: 'service';
+  idProviderType: 'service' | 'sso';
   idProviderUserId: string;
   locale: string;
   name: string;

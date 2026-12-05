@@ -25,7 +25,8 @@ export class CalendarEventApi {
 
   public delete(
     {
-      body,
+      // The API returns 400 for a POST without a JSON body.
+      body = {},
       path,
     }: {
       body?: CalendarEventDeleteBody;
@@ -127,8 +128,11 @@ export type CalendarEventUser =
       type: 'member';
     };
 
+// Events in subscription calendars omit `me`, have an empty `tenant`, and return `null` for `masterScheduleId`,
+// `uid`, and `updatedAt`.
 export interface CalendarEvent {
-  body?: { content: string; mimeType: '' | 'text/html' | 'text/x-markdown' };
+  // The API stores any `mimeType` it is given and returns `null` after an update that omits it.
+  body?: { content: string; mimeType: null | string };
   calendar: { id: string; name: string };
   category: CalendarEventCategory;
   conferencing?: { key: string; serviceType: string; url: string };
@@ -138,8 +142,8 @@ export interface CalendarEvent {
   files: Array<{ id: string; name: string; size: number | string }> | null;
   id: string;
   location: null | string;
-  masterScheduleId: string;
-  me: {
+  masterScheduleId: null | string;
+  me?: {
     member: { emailAddress: string; name: string; organizationMemberId: string };
     status: CalendarEventStatus;
     type: 'member';
@@ -148,20 +152,20 @@ export interface CalendarEvent {
   project?: { id: string; name: string };
   recurrenceId: null | string;
   recurrenceRule?: {
-    byday?: string;
-    bymonth?: string;
-    bymonthday?: string;
+    byday?: null | string;
+    bymonth?: null | string;
+    bymonthday?: null | string;
     frequency: CalendarEventRecurrenceFrequency;
     interval: number;
     timezoneName?: string;
-    until?: string;
+    until?: null | string;
   };
   recurrenceType: CalendarEventRecurrenceType;
   startedAt: null | string;
   subject: string;
-  tenant: { id: string };
-  uid: string;
-  updatedAt: string;
+  tenant: { id?: string };
+  uid: null | string;
+  updatedAt: null | string;
   users: {
     cc?: Array<
       | { emailUser: { emailAddress: string; name: string }; status: '' | CalendarEventStatus; type: 'emailUser' }
@@ -207,14 +211,14 @@ export interface CalendarEventDetailResponse extends RestResponse {
 }
 
 export interface CalendarEventCreateBody {
-  body?: CalendarEventBody;
+  body: CalendarEventBody;
   endedAt: string;
   location?: string;
   personalSettings?: CalendarEventPersonalSettings;
   recurrenceRule?: CalendarEventRecurrenceRule;
   startedAt: string;
   subject: string;
-  users?: {
+  users: {
     cc?: CalendarEventUser[];
     to?: CalendarEventUser[];
   };

@@ -105,7 +105,7 @@ export interface ProjectTemplateSummary {
       | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
       | {
           group: {
-            members: [{ name: string; organizationMemberId: string }];
+            members: Array<{ name: string; organizationMemberId: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
@@ -116,7 +116,7 @@ export interface ProjectTemplateSummary {
       | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
       | {
           group: {
-            members: [{ name: string; organizationMemberId: string }];
+            members: Array<{ name: string; organizationMemberId: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
@@ -127,10 +127,10 @@ export interface ProjectTemplateSummary {
 }
 
 export interface ProjectTemplate {
-  body: { content: string; mimeType: 'text/html' | 'text/x-markdown' | null };
+  body: { content: string; mimeType: 'text/html' | 'text/plain' | 'text/x-markdown' | null };
   dueDate?: string;
   dueDateFlag: boolean;
-  guide: { content: string; mimeType: 'text/html' | 'text/x-markdown' | null };
+  guide: { content: string; mimeType: 'text/html' | 'text/plain' | 'text/x-markdown' | null };
   id: string;
   isDefault: boolean;
   milestone?: { closedAt: null | string; id: string; name: string };
@@ -144,7 +144,7 @@ export interface ProjectTemplate {
       | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
       | {
           group: {
-            members: [{ name: string; organizationMemberId: string }];
+            members: Array<{ name: string; organizationMemberId: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
@@ -155,7 +155,7 @@ export interface ProjectTemplate {
       | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
       | {
           group: {
-            members: [{ name: string; organizationMemberId: string }];
+            members: Array<{ name: string; organizationMemberId: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
