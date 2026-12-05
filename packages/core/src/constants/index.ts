@@ -1,5 +1,6 @@
 export * from './calendar';
 export * from './environment';
+export * from './mail';
 export * from './milestone';
 export * from './project';
 export * from './project-hook';

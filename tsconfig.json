@@ -4,9 +4,16 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "noEmit": true,
+    "paths": {
+      "@dooray-sdk/client": ["./packages/client/src/index.ts"],
+      "@dooray-sdk/client/lib": ["./packages/client/src/lib"],
+      "@dooray-sdk/client/*": ["./packages/client/src/api/*"],
+      "@dooray-sdk/core": ["./packages/core/src/index.ts"],
+      "@dooray-sdk/core/*": ["./packages/core/src/*"]
+    },
     "skipLibCheck": true,
     "strict": true,
     "target": "esnext",
-    "types": ["*"]
+    "types": ["*", "vitest/globals"]
   }
 }
