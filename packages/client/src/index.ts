@@ -2,6 +2,7 @@ import { CalendarApi } from './api/calendar/calendar-api';
 import { CalendarEventApi } from './api/calendar/event-api';
 import { IncomingHookApi } from './api/common/incoming-hook-api';
 import { MemberApi } from './api/common/member-api';
+import { StreamApi } from './api/common/stream-api';
 import { ContactApi } from './api/contacts/contact-api';
 import { DriveApi } from './api/drive/drive-api';
 import { DriveFileApi } from './api/drive/file-api';
@@ -25,6 +26,7 @@ import { ResourceApi } from './api/reservation/resource-api';
 import { ResourceReservationApi } from './api/reservation/resource-reservation-api';
 import { WikiCommentApi } from './api/wiki/comment-api';
 import { WikiFileApi } from './api/wiki/file-api';
+import { WikiHookApi } from './api/wiki/hook-api';
 import { WikiPageApi } from './api/wiki/page-api';
 import { WikiApi } from './api/wiki/wiki-api';
 import type { DoorayClientOptions } from './lib/dooray-client';
@@ -61,9 +63,11 @@ export function createDoorayClient(options: DoorayClientOptions) {
     projectWorkflow: () => new ProjectWorkflowApi(client),
     resource: () => new ResourceApi(client),
     resourceReservation: () => new ResourceReservationApi(client),
+    stream: () => new StreamApi(client),
     wiki: () => new WikiApi(client),
     wikiComment: () => new WikiCommentApi(client),
     wikiFile: () => new WikiFileApi(client),
+    wikiHook: () => new WikiHookApi(client),
     wikiPage: () => new WikiPageApi(client),
   });
 }

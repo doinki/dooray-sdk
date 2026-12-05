@@ -11,6 +11,14 @@ export class ProjectApi {
     this.#client = client;
   }
 
+  public activate({ path }: { path: { projectId: string } }, init?: RestRequestInit) {
+    return this.#client.post<EmptyRestResponse>({ path: url`project/v1/projects/${path.projectId}/set-active` }, init);
+  }
+
+  public archive({ path }: { path: { projectId: string } }, init?: RestRequestInit) {
+    return this.#client.post<EmptyRestResponse>({ path: url`project/v1/projects/${path.projectId}/set-archive` }, init);
+  }
+
   public checkCreatable({ body }: { body: ProjectCheckCreatableBody }, init?: RestRequestInit) {
     return this.#client.post<EmptyRestResponse>({ body, path: 'project/v1/projects/is-creatable' }, init);
   }
@@ -31,6 +39,10 @@ export class ProjectApi {
       },
       init,
     );
+  }
+
+  public update({ body, path }: { body: ProjectUpdateBody; path: { projectId: string } }, init?: RestRequestInit) {
+    return this.#client.put<EmptyRestResponse>({ body, path: url`project/v1/projects/${path.projectId}` }, init);
   }
 }
 
@@ -55,8 +67,8 @@ export interface Project {
 
 export type ProjectListParams = {
   member?: string;
-  scope?: ProjectScope;
-  state?: ProjectState;
+  scope?: ProjectScope | ProjectScope[];
+  state?: ProjectState | ProjectState[];
   type?: ProjectType;
 } & PageParams;
 
@@ -77,6 +89,12 @@ export interface ProjectCreateBody {
 
 export interface ProjectCreateResponse extends RestResponse {
   result: { id: string };
+}
+
+export interface ProjectUpdateBody {
+  code?: string;
+  description?: string;
+  projectCategoryId?: string;
 }
 
 export interface ProjectCheckCreatableBody {
