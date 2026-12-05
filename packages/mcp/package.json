@@ -1,7 +1,7 @@
 {
   "name": "@dooray-sdk/mcp",
   "version": "0.5.0",
-  "description": "MCP server for managing Dooray projects, tasks, wikis, and calendars, looking up members, and viewing recent activity",
+  "description": "MCP server for managing Dooray projects, tasks, wikis, and calendars, reading and sending mail, looking up members, and viewing recent activity",
   "keywords": [
     "dooray",
     "mcp",

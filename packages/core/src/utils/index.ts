@@ -7,6 +7,8 @@ export * from './fetch-all-pages';
 export * from './guess-content-type';
 export * from './is-error';
 export * from './is-network-error';
+export type * from './mail/body-preview';
+export type * from './mail/mailbox';
 export * from './resolve-member-id';
 export * from './resolve-task-project-id';
 export * from './resolve-wiki-project-id';

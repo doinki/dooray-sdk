@@ -4,6 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 
 import packageJson from '../package.json';
 import { registerCalendarTools } from './features/calendar';
+import { registerMailTools } from './features/mail';
 import { registerMemberTools } from './features/member';
 import { registerProjectTools } from './features/project';
 import { registerStreamTools } from './features/stream';
@@ -11,11 +12,13 @@ import { registerTaskTools } from './features/task';
 import { registerWikiTools } from './features/wiki';
 import { BODY_SYNTAX_URI, registerBodySyntaxResource } from './shared/body-syntax';
 import { createClient } from './shared/client';
+import { readMailAuth } from './shared/mail-auth';
 
 const instructions = [
   "Caller: the account that owns the server's API token. Every call acts as that account and can see and change only what it can. Where a parameter accepts `@me`, it means the caller; member_me returns the caller's profile.",
   '',
   'Tools: named `<entity>_<verb>` — shared verbs are `_list` (browse), `_view` (read one), and `_create` / `_update` / `_delete` (write).',
+  '- `mail_*` — list mailboxes, list and read messages, or send email. Registered only when both `DOORAY_MAIL_USER` and `DOORAY_MAIL_PASSWORD` are set; these tools act as the `DOORAY_MAIL_USER` mailbox, not the API token account.',
   '- `member_*` — people in the tenant.',
   '- `project_*` — projects and their statuses, milestones, tags, members, templates, inbound emails, and webhooks.',
   '- `task_*` — tasks and their comments and attachments.',
@@ -53,6 +56,11 @@ registerProjectTools(server, api);
 registerWikiTools(server, api);
 registerCalendarTools(server, api);
 registerStreamTools(server, api);
+
+const mailAuth = readMailAuth();
+if (mailAuth) {
+  registerMailTools(server, mailAuth);
+}
 
 try {
   await server.connect(new StdioServerTransport());
