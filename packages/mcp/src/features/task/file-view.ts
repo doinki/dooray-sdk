@@ -19,7 +19,7 @@ export function registerTaskFileView(server: McpServer, api: DoorayApi): void {
     'task_file_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a task attachment's metadata. Returns metadata only; use task_file_download for the bytes.",
+      description: "View a task attachment's metadata; use task_file_download for its content.",
       inputSchema,
       title: 'View task file',
     },

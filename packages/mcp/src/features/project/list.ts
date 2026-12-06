@@ -12,18 +12,24 @@ const inputSchema = {
   member: z
     .string()
     .default('me')
-    .describe('Limit to projects this member belongs to — a member id from member_search, or `me` (default: `me`).'),
+    .describe(
+      'Member whose projects to list — a member id, or `me` or `@me` for the caller; from member_search (default: `me`).',
+    ),
   page: pageSchema,
   scope: z
     .enum(PROJECT_SCOPES)
     .optional()
-    .describe('Filter by scope: private (members only) or public (default: public).'),
+    .describe(
+      'Filter by access scope — `private` for members-only projects or `public` for projects open to any non-guest organization member (default: both).',
+    ),
   size: sizeSchema,
-  state: z.enum(PROJECT_STATES).optional().describe('Filter by state: active, archived, or deleted (default: active).'),
+  state: z.enum(PROJECT_STATES).optional().describe('Filter by state (default: `active`).'),
   type: z
     .enum(PROJECT_TYPES)
     .optional()
-    .describe('Filter by type: private includes 1-on-1 personal projects, public excludes them (default: public).'),
+    .describe(
+      'Filter by kind of project — `public` for regular projects or `private` for personal projects (default: `public`).',
+    ),
 } satisfies Record<keyof ProjectListArgs, z.ZodType>;
 
 export function registerProjectList(server: McpServer, api: DoorayApi): void {
@@ -32,7 +38,7 @@ export function registerProjectList(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'List projects the caller can access. Use it to resolve a project name to its id. Filter by member, scope, state, and type.',
+        'List the projects a member belongs to (default: the caller). Use it to resolve a project name, returned as `code`, to its id. The state and type filters apply even when omitted (see their defaults), so try their other values when a project is missing.',
       inputSchema,
       title: 'List projects',
     },

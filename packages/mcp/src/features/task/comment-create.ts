@@ -12,12 +12,9 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z.string().describe(`Comment body (Markdown unless mimeType is text/html). ${BODY_SYNTAX_HINT}`),
+  body: z.string().describe(`Comment body — Markdown unless mimeType is \`text/html\`. ${BODY_SYNTAX_HINT}`),
   fileIds: z.array(z.string()).optional().describe('Attachment file ids; from task_file_upload or task_file_list.'),
-  mimeType: z
-    .enum(BODY_MIME_TYPES)
-    .optional()
-    .describe('Body content type — text/x-markdown or text/html (default: text/x-markdown).'),
+  mimeType: z.enum(BODY_MIME_TYPES).optional().describe('Body content type (default: `text/x-markdown`).'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskCommentCreateArgs>, z.ZodType>;
 

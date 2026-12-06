@@ -20,7 +20,7 @@ export function registerWikiList(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "List a wiki's pages one level deep; pass parentId for a page's children, or omit it for the top level.",
+        "List a wiki's pages one level deep; pass parentId for a page's children, or omit it for the top level. Bodies are omitted; fetch one via wiki_view.",
       inputSchema,
       title: 'List wiki pages',
     },

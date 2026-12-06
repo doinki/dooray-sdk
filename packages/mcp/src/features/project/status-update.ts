@@ -13,12 +13,11 @@ import { projectScopeShape } from '../../shared/scope';
 const inputSchema = {
   class: statusClassSchema.optional(),
   id: z.string().describe('Status id to update; from project_status_list.'),
-  localeNames: localeNamesSchema,
-  name: z
-    .string()
-    .optional()
-    .describe('Default status name, used when no localeNames entry matches the viewer; omitting may reset it.'),
-  order: z.number().int().optional().describe('Sort order within the class; lower appears first.'),
+  localeNames: localeNamesSchema.describe(
+    'Display names for the locales to update (`names` in project_status_list). Other locales keep their names.',
+  ),
+  name: z.string().optional().describe('Fallback display name for locales without an entry in `localeNames`.'),
+  order: z.number().int().optional().describe('Sort order within the class. Lower values appear first.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<StatusUpdateArgs>, z.ZodType>;
 
@@ -27,9 +26,10 @@ export function registerProjectStatusUpdate(server: McpServer, api: DoorayApi): 
     'project_status_update',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Update a task status in a project; omitted fields may be reset, so send every field to keep.',
+      description:
+        'Edit a status definition for the project. Omitted fields keep their values, except that changing `class` resets the sort order. To change the status of one task, use task_set_status.',
       inputSchema,
-      title: 'Update status',
+      title: 'Edit project status definition',
     },
     (args) =>
       runTool(async () => {

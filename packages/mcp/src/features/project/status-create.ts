@@ -27,7 +27,8 @@ export function registerProjectStatusCreate(server: McpServer, api: DoorayApi): 
     'project_status_create',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Create a task status in a project.',
+      description:
+        'Create a task status in a project. The response echoes the input without the new status id; get it from project_status_list.',
       inputSchema,
       title: 'Create status',
     },

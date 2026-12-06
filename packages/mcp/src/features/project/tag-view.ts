@@ -19,7 +19,7 @@ export function registerProjectTagView(server: McpServer, api: DoorayApi): void 
     'project_tag_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a tag's detail, including its color and any group constraints.",
+      description: 'Get a tag, including its color and any group constraints.',
       inputSchema,
       title: 'View tag',
     },

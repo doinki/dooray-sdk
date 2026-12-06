@@ -12,14 +12,17 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  all: z.boolean().optional().describe('Fetch all pages in one call; overrides page/size (default: false).'),
+  all: z
+    .boolean()
+    .optional()
+    .describe('Fetch every page of results in one call; overrides page/size (default: false).'),
   page: pageSchema,
   ref: taskScopeShape.ref,
   size: sizeSchema,
   sort: z
     .enum(COMMENT_SORTS)
     .optional()
-    .describe('Order by created date — `created` (oldest first, default) or `-created` (newest first).'),
+    .describe('Sort by creation date — `created` (oldest first, default) or `-created` (newest first).'),
 } satisfies Record<keyof TaskScopedArgs<TaskCommentListArgs>, z.ZodType>;
 
 export function registerTaskCommentList(server: McpServer, api: DoorayApi): void {

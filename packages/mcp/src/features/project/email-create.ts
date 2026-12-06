@@ -11,9 +11,9 @@ import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
   email: z
-    .email('Enter a valid email address.')
+    .email('email must be a valid email address.')
     .describe(
-      'Address to register (e.g. `support@acme.dooray.com`). Domain must be the tenant mail domain; local part must be unused tenant-wide.',
+      "Address to register (e.g. `support@acme.dooray.com`). The domain must be one of the tenant's mail domains; the local part must be unused tenant-wide.",
     ),
   name: z.string().describe('Display name shown alongside the address.'),
   ref: projectScopeShape.ref,
@@ -23,10 +23,10 @@ export function registerProjectEmailCreate(server: McpServer, api: DoorayApi): v
   server.registerTool(
     'project_email_create',
     {
-      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
+      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true, readOnlyHint: false },
       description: 'Register an inbound email address for a project so mail sent to it files a new task.',
       inputSchema,
-      title: 'Create project inbound email',
+      title: 'Create project inbound email address',
     },
     (args) =>
       runTool(async () => {

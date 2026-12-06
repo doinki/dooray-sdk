@@ -14,23 +14,28 @@ const inputSchema = {
   endDate: z
     .string()
     .optional()
-    .describe('New end date with timezone offset (e.g. `2026-08-22+09:00`); pair with startDate.'),
+    .describe(
+      'End date with a timezone offset (e.g. `2026-08-22+09:00`). Also pass `startDate` if the milestone has no start date.',
+    ),
   id: z.string().describe('Milestone id; from project_milestone_list.'),
   name: z.string().optional().describe('New milestone name.'),
   ref: projectScopeShape.ref,
   startDate: z
     .string()
     .optional()
-    .describe('New start date with timezone offset (e.g. `2026-07-22+09:00`); pair with endDate.'),
-  state: z.enum(MILESTONE_STATES).optional().describe('`open` to reopen or `closed` to close.'),
+    .describe(
+      'Start date with a timezone offset (e.g. `2026-07-22+09:00`). Also pass `endDate` if the milestone has no end date.',
+    ),
+  state: z.enum(MILESTONE_STATES).optional().describe('Use `open` to reopen the milestone or `closed` to close it.'),
 } satisfies Record<keyof ProjectScopedArgs<MilestoneUpdateArgs>, z.ZodType>;
 
 export function registerProjectMilestoneUpdate(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'project_milestone_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Update a milestone's name, date range, or open/closed state; omit a field to leave it unchanged.",
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description:
+        "Update a milestone's name, date range, or state. Omitted fields keep the values read at the start of the update.",
       inputSchema,
       title: 'Update milestone',
     },

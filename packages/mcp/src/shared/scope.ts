@@ -10,14 +10,16 @@ export const projectScopeShape = {
   ref: z
     .string()
     .describe(
-      'The project — a 19-digit id, a `<projectId>/<id>` pair, or a Dooray URL (a task/drive/wiki URL resolves to its project).',
+      'The project — its 19-digit id, a `<projectId>/<id>` pair, or a Dooray task, drive, or wiki URL (a pair or URL resolves to its project).',
     ),
 };
 
 export const taskScopeShape = {
-  ref: z.string().describe('The task — a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL.'),
+  ref: z.string().describe('A 19-digit task ID, a `<projectId>/<taskId>` pair, or a Dooray task web URL.'),
 };
 
 export const wikiScopeShape = {
-  ref: z.string().describe('The wiki page — a 19-digit id, a `<projectId>/<pageId>` pair, or a Dooray wiki URL.'),
+  ref: z
+    .string()
+    .describe('The wiki page — its 19-digit id, a `<projectId>/<pageId>` pair, or a Dooray wiki page URL.'),
 };

@@ -20,7 +20,7 @@ export function registerTaskMove(server: McpServer, api: DoorayApi): void {
     'task_move',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Move a task to another project; clears the task's status and tags. Irreversible.",
+      description: "Move a task to another project; clears the task's milestone and tags.",
       inputSchema,
       title: 'Move task',
     },

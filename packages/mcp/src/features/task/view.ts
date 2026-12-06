@@ -18,7 +18,7 @@ export function registerTaskView(server: McpServer, api: DoorayApi): void {
     'task_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a task's full detail, including body, assignees, status, and attached file metadata.",
+      description: "Get a task's body, assignees, status, and attachment metadata.",
       inputSchema,
       title: 'View task',
     },

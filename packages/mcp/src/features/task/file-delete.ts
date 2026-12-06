@@ -10,7 +10,7 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  fileId: z.string().describe('Attachment id to delete; from task_file_list.'),
+  fileId: z.string().describe('Attachment file id to delete; from task_file_list.'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskFileDeleteArgs>, z.ZodType>;
 

@@ -11,7 +11,10 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  all: z.boolean().optional().describe('Fetch all pages in one call; overrides page/size (default: false).'),
+  all: z
+    .boolean()
+    .optional()
+    .describe('Fetch every page of results in one call; overrides page/size (default: false).'),
   page: pageSchema,
   ref: wikiScopeShape.ref,
   size: sizeSchema,
@@ -22,7 +25,7 @@ export function registerWikiCommentList(server: McpServer, api: DoorayApi): void
     'wiki_comment_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a wiki page's comments.",
+      description: "List a wiki page's comments, newest first.",
       inputSchema,
       title: 'List wiki comments',
     },

@@ -10,14 +10,23 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  beforeId: z.string().optional().describe('Sibling page id to order this page after; from wiki_list.'),
-  includeSubPages: z.boolean().optional().describe('Move child pages along too (default: true).'),
-  parentId: z.string().describe('Destination parent page id; from wiki_list.'),
+  beforeId: z
+    .string()
+    .optional()
+    .describe(
+      'Pass a sibling page ID from wiki_list to place the page after it, or the string `"0"` to place it first.',
+    ),
+  includeSubPages: z.boolean().optional().describe("Move the page's child pages along with it (default: true)."),
+  parentId: z
+    .string()
+    .describe(
+      "Destination parent page id, in the destination wiki when targetProjectId is passed; from wiki_list, or `home.pageId` from wiki_project_list for the wiki's home page.",
+    ),
   ref: wikiScopeShape.ref,
   targetProjectId: z
     .string()
     .optional()
-    .describe('Destination project id when moving to another wiki; from wiki_project_list.'),
+    .describe('For a move to another wiki, use its `project.id` from wiki_project_list.'),
 } satisfies Record<keyof WikiScopedArgs<WikiMoveArgs>, z.ZodType>;
 
 export function registerWikiMove(server: McpServer, api: DoorayApi): void {
@@ -26,7 +35,7 @@ export function registerWikiMove(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        'Reparent a wiki page under parentId, optionally ordering it after beforeId or moving it into another wiki via targetProjectId. Irreversible.',
+        'Move or reorder a wiki page under `parentId`. To move it to another wiki, also pass `targetProjectId`.',
       inputSchema,
       title: 'Move wiki page',
     },

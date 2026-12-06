@@ -18,8 +18,8 @@ export function registerTaskSetStatus(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'task_set_status',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Set a task's status to any project status, including reopening a closed task.",
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description: "Set a task's overall status to any status in its project, e.g. to reopen a closed task.",
       inputSchema,
       title: 'Set task status',
     },

@@ -15,19 +15,19 @@ const inputSchema = {
   required: z
     .boolean()
     .optional()
-    .describe('true: a task must have at least one tag from this group; false: optional.'),
+    .describe('Require at least one tag from this group on each task (`tagGroup.mandatory` in project_tag_list).'),
   singleSelect: z
     .boolean()
     .optional()
-    .describe('true: a task may have at most one tag from this group; false: multiple allowed.'),
+    .describe('Limit each task to one tag from this group (`tagGroup.selectOne` in project_tag_list).'),
 } satisfies Record<keyof ProjectScopedArgs<TagGroupUpdateArgs>, z.ZodType>;
 
 export function registerProjectTagGroupUpdate(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'project_tag_group_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Update a tag group's required and singleSelect rules; omit a field to leave it unchanged.",
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description: "Update a tag group's selection rules. Omitted rules keep their current values.",
       inputSchema,
       title: 'Update tag group',
     },

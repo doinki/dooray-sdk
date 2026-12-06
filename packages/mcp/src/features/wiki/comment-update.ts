@@ -20,7 +20,7 @@ export function registerWikiCommentUpdate(server: McpServer, api: DoorayApi): vo
   server.registerTool(
     'wiki_comment_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description: "Replace a wiki comment's body.",
       inputSchema,
       title: 'Update wiki comment',

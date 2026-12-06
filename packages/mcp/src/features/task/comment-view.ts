@@ -19,7 +19,7 @@ export function registerTaskCommentView(server: McpServer, api: DoorayApi): void
     'task_comment_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a task comment's full detail.",
+      description: 'Get a task comment and its attachment metadata.',
       inputSchema,
       title: 'View task comment',
     },

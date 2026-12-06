@@ -19,7 +19,7 @@ export function registerProjectMilestoneView(server: McpServer, api: DoorayApi):
     'project_milestone_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a milestone's detail.",
+      description: 'Get a project milestone by ID.',
       inputSchema,
       title: 'View milestone',
     },

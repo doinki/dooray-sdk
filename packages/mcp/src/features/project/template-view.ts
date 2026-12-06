@@ -17,7 +17,7 @@ const inputSchema = {
       'Interpolate macro placeholders (e.g. `$' +
         '{year}`) in the returned body when true; return them literally otherwise (default: false).',
     ),
-  id: z.string().describe('Template id from project_template_list.'),
+  id: z.string().describe('Template id; from project_template_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<TemplateViewArgs>, z.ZodType>;
 
@@ -26,10 +26,9 @@ export function registerProjectTemplateView(server: McpServer, api: DoorayApi): 
     'project_template_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description:
-        "View one task template's full detail, including the body and guide that project_template_list omits.",
+      description: 'Get a task template, including its body and guide.',
       inputSchema,
-      title: 'View project template',
+      title: 'View task template',
     },
     (args) =>
       runTool(async () => {

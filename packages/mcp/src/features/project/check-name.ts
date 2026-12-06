@@ -15,7 +15,8 @@ export function registerProjectCheckName(server: McpServer, api: DoorayApi): voi
     'project_check_name',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'Check whether a project name is available, invalid (disallowed characters), or already taken.',
+      description:
+        'Check whether a project name can be used. Returns the name if it is available; otherwise fails with a `validation` error whose message names the cause: `USER_INVALID_PROJECT_CODE_DUPLICATE` if the name is taken or `USER_INVALID_PROJECT_CODE_SYNTAX` if it is invalid (e.g. disallowed characters).',
       inputSchema,
       title: 'Check project name',
     },

@@ -1,7 +1,7 @@
 import type { DoorayApi } from '@dooray-sdk/client';
 import type { HookCreateArgs } from '@dooray-sdk/core';
 import { runProjectHookCreate } from '@dooray-sdk/core';
-import { PROJECT_EVENTS, PROJECT_HOOK_EVENTS, PROJECT_HOOK_TYPES, TASK_EVENTS } from '@dooray-sdk/core/constants';
+import { PROJECT_HOOK_EVENTS, PROJECT_HOOK_TYPES } from '@dooray-sdk/core/constants';
 import { resolveProjectId } from '@dooray-sdk/core/resolve';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -14,21 +14,25 @@ const inputSchema = {
   embedInlineImages: z
     .boolean()
     .default(false)
-    .describe("Inline the body's image URLs as base64; affects only the post-body events (default: false)."),
+    .describe(
+      "Send the body's inline images as base64 data instead of URLs; applies to the same events as includeBody (default: false).",
+    ),
   events: z
     .array(z.enum(PROJECT_HOOK_EVENTS))
     .describe(
-      `Events to subscribe to; every entry must belong to the chosen type. Task: ${TASK_EVENTS.join(', ')}. Project: ${PROJECT_EVENTS.join(', ')}.`,
+      'Events to subscribe to, all from the family chosen by type. Task events are the `post*` values, among them `postWorkflowChanged` (status change), `postUserChanged` (assignee or CC change), and `postSubjectChanged` (title change). Project events are `codeChanged`, `memberChanged`, and `stateChanged`.',
     ),
   includeBody: z
     .boolean()
     .default(false)
-    .describe('Include the post/comment body in the payload; affects only the post-body events (default: false).'),
+    .describe(
+      'Include the task or comment body in the payload; applies only to `postCreated`, `postBodyChanged`, `postCommentCreated`, and `postCommentUpdated` (default: false).',
+    ),
   ref: projectScopeShape.ref,
   type: z
     .enum(PROJECT_HOOK_TYPES)
     .optional()
-    .describe('Event family: task or project; gates which events are valid (default: task).'),
+    .describe('Event family that every entry in events must belong to (default: `task`).'),
   url: z.url().describe('Endpoint URL Dooray POSTs events to; a valid http(s) URL.'),
 } satisfies Record<keyof ProjectScopedArgs<HookCreateArgs>, z.ZodType>;
 
@@ -38,7 +42,7 @@ export function registerProjectHookCreate(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true, readOnlyHint: false },
       description:
-        'Register an outbound webhook so Dooray POSTs the chosen events to url; type selects the event family and every event must belong to it.',
+        'Register an outbound webhook for a project so Dooray POSTs the chosen events to url. Webhooks cannot be listed or deleted through this server.',
       inputSchema,
       title: 'Create project webhook',
     },

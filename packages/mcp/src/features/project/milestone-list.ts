@@ -15,7 +15,7 @@ const inputSchema = {
   page: pageSchema,
   ref: projectScopeShape.ref,
   size: sizeSchema,
-  state: z.enum(MILESTONE_STATES).optional().describe('Filter by state: `open` or `closed`. Omit for both (default).'),
+  state: z.enum(MILESTONE_STATES).optional().describe('Filter by state. Omit to list both open and closed milestones.'),
 } satisfies Record<keyof ProjectScopedArgs<MilestoneListArgs>, z.ZodType>;
 
 export function registerProjectMilestoneList(server: McpServer, api: DoorayApi): void {

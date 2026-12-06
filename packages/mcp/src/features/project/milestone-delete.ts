@@ -20,7 +20,7 @@ export function registerProjectMilestoneDelete(server: McpServer, api: DoorayApi
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        'Delete a milestone from a project; its tasks remain but lose the milestone reference. Irreversible.',
+        'Delete a milestone from a project. Fails while any task is assigned to it, so move those tasks to another milestone first. Irreversible.',
       inputSchema,
       title: 'Delete milestone',
     },

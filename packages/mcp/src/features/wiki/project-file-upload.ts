@@ -11,10 +11,20 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  contentType: z.string().optional().describe('MIME type; omit to infer from the file extension.'),
-  filePath: z.string().describe('Absolute path of the local file to upload.'),
+  contentType: z
+    .string()
+    .optional()
+    .describe('MIME type (default: inferred from the file extension, else application/octet-stream).'),
+  filePath: z
+    .string()
+    .describe("Absolute path of the file on the server host; the uploaded file keeps this file's base name."),
   ref: projectScopeShape.ref,
-  type: z.enum(WIKI_FILE_TYPES).optional().describe('File type: general or inline_image (default: general).'),
+  type: z
+    .enum(WIKI_FILE_TYPES)
+    .optional()
+    .describe(
+      'File type — `general` for a regular attachment or `inline_image` for an image to embed in the page body (default: `general`).',
+    ),
 } satisfies Record<keyof ProjectScopedArgs<WikiProjectFileUploadArgs>, z.ZodType>;
 
 export function registerWikiProjectFileUpload(server: McpServer, api: DoorayApi): void {
@@ -23,7 +33,7 @@ export function registerWikiProjectFileUpload(server: McpServer, api: DoorayApi)
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
       description:
-        "Upload a local file to a wiki itself, not a specific page; the returned id can be passed in wiki_create's fileIds. Use wiki_file_upload to attach to an existing page.",
+        "Upload a file from the server host to a wiki without attaching it to a page. Pass the returned `attachFileId` in wiki_create's fileIds to attach it to the new page; to attach a file to an existing page, use wiki_file_upload.",
       inputSchema,
       title: 'Upload wiki file',
     },
