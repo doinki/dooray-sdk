@@ -5,7 +5,7 @@ The Dooray MCP server connects AI agents to [Dooray](https://dooray.com), lettin
 ## Run
 
 ```sh
-npx -y @dooray-sdk/mcp
+npx -y @dooray-sdk/mcp@latest
 ```
 
 ## Requirements
@@ -27,6 +27,26 @@ Other endpoints: `https://api.gov-dooray.com`, `https://api.gov-dooray.co.kr`, `
 
 ## MCP Client Setup
 
+To use a different endpoint, pass `DOORAY_BASE_URL` alongside `DOORAY_TOKEN` in any of the setups below.
+
+### Claude Code
+
+```sh
+claude mcp add dooray -e DOORAY_TOKEN=your-dooray-api-token -- npx -y @dooray-sdk/mcp@latest
+```
+
+The server is added to the current project only. Add `-s user` to make it available in every project.
+
+### Codex
+
+```sh
+codex mcp add dooray --env DOORAY_TOKEN=your-dooray-api-token -- npx -y @dooray-sdk/mcp@latest
+```
+
+The entry is written to `~/.codex/config.toml`.
+
+### Other Clients
+
 Add a stdio server entry to your MCP client configuration:
 
 ```json
@@ -34,7 +54,7 @@ Add a stdio server entry to your MCP client configuration:
   "mcpServers": {
     "dooray": {
       "command": "npx",
-      "args": ["-y", "@dooray-sdk/mcp"],
+      "args": ["-y", "@dooray-sdk/mcp@latest"],
       "env": {
         "DOORAY_TOKEN": "your-dooray-api-token"
       }
@@ -60,7 +80,7 @@ Project-, task-, and wiki-scoped tools use a single `ref` argument:
 - a `<projectId>/<id>` pair
 - a Dooray URL
 
-`ref` resolves according to the tool's scope: the project on `project_*`, the task on `task_*`, and the wiki page on `wiki_*`. On project-scoped tools, a task, drive, or wiki URL resolves to its owning project.
+Each tool's `ref` description identifies its scope. For example, `task_list` and `task_create` take a project reference, while `task_view` takes a task reference. On project-scoped tools, a task, drive, or wiki URL resolves to its owning project. Use `project.id` from `wiki_project_list` to list wiki pages and a page ID to read one.
 
 ## Resources
 
