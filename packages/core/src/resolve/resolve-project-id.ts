@@ -11,7 +11,12 @@ const WIKI_LIST_MAX_PAGES = 1000;
 
 export function resolveProjectId({ api, ref }: { api: DoorayApi; ref: string }) {
   const trimmed = ref?.trim();
-  if (!trimmed) throw new RefError(trimmed);
+  if (!trimmed) {
+    throw new RefError(
+      trimmed,
+      'The ref is empty. Pass a 19-digit id, a `<projectId>/<id>` pair, or a Dooray task, drive, or wiki URL.',
+    );
+  }
 
   const url = tryParseUrl(trimmed);
   return url
@@ -29,7 +34,12 @@ function resolveProjectIdFromUrl({ api, ref, url }: { api: DoorayApi; ref: strin
   const data = parseUrlRef(url);
 
   if (data.projectId) return Promise.resolve(data.projectId);
-  if (!data.id) throw new RefError(ref);
+  if (!data.id) {
+    throw new RefError(
+      ref,
+      'The URL has no id. Pass a 19-digit id, a `<projectId>/<id>` pair, or a Dooray task, drive, or wiki URL that includes one.',
+    );
+  }
 
   return resolveProjectIdFromUrlId({ api, id: data.id, ref, type: data.type });
 }
@@ -62,5 +72,8 @@ async function resolveProjectIdFromWikiPageId({ api, id, ref }: { api: DoorayApi
     if (!wikis.paging.hasNext) break;
   }
 
-  throw new RefError(ref);
+  throw new RefError(
+    ref,
+    'The project this wiki page belongs to could not be found. Pass a 19-digit id or a `<projectId>/<id>` pair instead.',
+  );
 }
