@@ -95,6 +95,7 @@ export interface ProjectUpdateBody {
   code?: string;
   description?: string;
   projectCategoryId?: string;
+  scope?: ProjectScope;
 }
 
 export interface ProjectCheckCreatableBody {
