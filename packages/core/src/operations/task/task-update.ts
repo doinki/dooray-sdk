@@ -10,7 +10,6 @@ export interface TaskUpdateArgs {
   body?: string;
   cc?: string[];
   dueDate?: null | string;
-  dueDateFlag?: boolean;
   id: string;
   milestoneId?: string;
   mimeType?: BodyMimeType;
@@ -49,7 +48,7 @@ async function buildUpdateBody(api: DoorayApi, args: TaskUpdateArgs, task: Task)
   return {
     body: { content: args.body ?? task.body.content, mimeType: args.mimeType ?? task.body.mimeType },
     dueDate: args.dueDate === undefined ? task.dueDate : args.dueDate,
-    dueDateFlag: args.dueDateFlag ?? task.dueDateFlag,
+    dueDateFlag: task.dueDateFlag,
     milestoneId: args.milestoneId ?? task.milestone?.id,
     priority: args.priority ?? task.priority,
     subject: args.title ?? task.subject,

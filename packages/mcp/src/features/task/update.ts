@@ -26,9 +26,8 @@ const inputSchema = {
     .nullable()
     .optional()
     .describe(
-      'Due date with timezone offset (e.g. `2026-06-20+09:00`), or null to clear; applies only with dueDateFlag true. Omit to keep current.',
+      'ISO 8601 due date and time with a timezone offset (e.g. `2026-06-20T18:00:00+09:00`). Pass null to clear it.',
     ),
-  dueDateFlag: z.boolean().optional().describe('Set true with dueDate to apply it. Omit to keep current.'),
   milestoneId: z.string().optional().describe('Milestone id; from project_milestone_list. Omit to keep current.'),
   mimeType: z
     .enum(BODY_MIME_TYPES)
