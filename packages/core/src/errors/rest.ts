@@ -46,6 +46,14 @@ export function fromRestResponseError(error: RestResponseError): SurfaceError {
     };
   }
 
+  if (resultMessage === 'USER_INVALID_ATTENDEE_CANNOT_DELETE_SCHEDULE_WITH_OPTION') {
+    return {
+      code: 'validation',
+      hint: 'Use the series ID only if the user wants to decline every occurrence.',
+      message: 'An invitee cannot decline individual occurrences of a recurring event.',
+    };
+  }
+
   if (status === 429) {
     const rl = readRateLimitHeaders(error.response.headers);
     return {

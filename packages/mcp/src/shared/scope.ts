@@ -1,10 +1,16 @@
 import { z } from 'zod';
 
+export type CalendarScopedArgs<A> = { ref: string } & Omit<A, 'calendarId'>;
+
 export type ProjectScopedArgs<A> = { ref: string } & Omit<A, 'projectId'>;
 
 export type TaskScopedArgs<A> = { ref: string } & Omit<A, 'id' | 'projectId' | 'taskId'>;
 
 export type WikiScopedArgs<A> = { ref: string } & Omit<A, 'id' | 'projectId'>;
+
+export const calendarScopeShape = {
+  ref: z.string().describe('The calendar — its 19-digit id; from calendar_list.'),
+};
 
 export const projectScopeShape = {
   ref: z

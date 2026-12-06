@@ -3,6 +3,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
 import packageJson from '../package.json';
+import { registerCalendarTools } from './features/calendar';
 import { registerMemberTools } from './features/member';
 import { registerProjectTools } from './features/project';
 import { registerTaskTools } from './features/task';
@@ -11,7 +12,7 @@ import { BODY_SYNTAX_URI, registerBodySyntaxResource } from './shared/body-synta
 import { createClient } from './shared/client';
 
 const instructions = [
-  'Browse and manage Dooray projects, tasks, members, and wikis.',
+  'Browse and manage Dooray projects, tasks, members, wikis, and calendars.',
   '',
   "Caller: the account that owns the server's API token. Every call acts as that account and can see and change only what it can. Where a parameter accepts `@me`, it means the caller; member_me returns the caller's profile.",
   '',
@@ -20,14 +21,15 @@ const instructions = [
   '- `project_*` — projects and their statuses, milestones, tags, members, templates, inbound emails, and webhooks.',
   '- `task_*` — tasks and their comments and attachments.',
   '- `wiki_*` — wiki pages and their comments, attachments, and shared links.',
+  "- `calendar_*` — calendars and their events, and members' busy hours.",
   '',
-  'Refs: most tools take a `ref` that names the project, task, or wiki page to act on; each `ref` description lists the forms it accepts. A name or task number is not a ref: look up the id first with project_list, task_list, or wiki_list.',
+  'Refs: most tools take a `ref` that names the project, task, wiki page, or calendar to act on; each `ref` description lists the forms it accepts. A name or task number is not a ref: look up the id first with project_list, task_list, wiki_list, or calendar_list.',
   '',
   'Lists: paged tools take `page` and `size` and return `paging`; request the next page while `paging.hasNext` is true, or pass `all` where a tool offers it.',
   '',
   "Files: file tools read from and write to the server host's filesystem, not the agent's own.",
   '',
-  `Bodies: task/wiki bodies and comments render Dooray-flavored Markdown; its extensions are documented in the ${BODY_SYNTAX_URI} resource.`,
+  `Bodies: task/wiki bodies and comments render Dooray-flavored Markdown; its extensions are documented in the ${BODY_SYNTAX_URI} resource. Calendar event bodies are HTML.`,
   '',
   'Failed calls set `isError`. Schema errors give a plain-text message. Other errors return `{error: {code, hint, message}}`. Follow the hint. After a network or server error, retry a read once. Retry a write only after confirming it did not take effect. If the outcome is unclear, tell the user.',
 ].join('\n');
@@ -49,6 +51,7 @@ registerMemberTools(server, api);
 registerTaskTools(server, api);
 registerProjectTools(server, api);
 registerWikiTools(server, api);
+registerCalendarTools(server, api);
 
 async function main() {
   const transport = new StdioServerTransport();

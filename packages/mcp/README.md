@@ -1,6 +1,6 @@
 # @dooray-sdk/mcp
 
-The Dooray MCP server connects AI agents to [Dooray](https://dooray.com), letting them browse and manage projects, tasks, members, and wikis through natural language. It runs over stdio on top of `@dooray-sdk/core` and `@dooray-sdk/client`.
+The Dooray MCP server connects AI agents to [Dooray](https://dooray.com), letting them browse and manage projects, tasks, members, wikis, and calendars through natural language. It runs over stdio on top of `@dooray-sdk/core` and `@dooray-sdk/client`.
 
 ## Run
 
@@ -65,12 +65,13 @@ Add a stdio server entry to your MCP client configuration:
 
 ## Tools
 
-Tools are named `<entity>_<verb>` and share a common set of verbs: `_list` (browse), `_view` (read one), and `_create` / `_update` / `_delete` (write). Project-, task-, and wiki-scoped tools take a single `ref` (see [References](#references)).
+Tools are named `<entity>_<verb>` and share a common set of verbs: `_list` (browse), `_view` (read one), and `_create` / `_update` / `_delete` (write). Project-, task-, wiki-, and calendar-scoped tools take a single `ref` (see [References](#references)).
 
 - **`member_*`** — current user, search, view
 - **`project_*`** — list, view, create, check name; members and member groups; milestones; statuses; tags; templates; categories; email addresses; hooks
 - **`task_*`** — list, view, create, update, close, move, set parent / status / assignee status; comments; file attachments
 - **`wiki_*`** — list wikis and pages, view, create, update, delete, move; comments; file attachments; shared links
+- **`calendar_*`** — list, view, create; events; busy hours
 
 ## References
 
@@ -81,6 +82,8 @@ Project-, task-, and wiki-scoped tools use a single `ref` argument:
 - a Dooray URL
 
 Each tool's `ref` description identifies its scope. For example, `task_list` and `task_create` take a project reference, while `task_view` takes a task reference. On project-scoped tools, a task, drive, or wiki URL resolves to its owning project. Use `project.id` from `wiki_project_list` to list wiki pages and a page ID to read one.
+
+Calendar-scoped tools take a 19-digit calendar ID as `ref`. Use `calendarIds` to filter `calendar_event_list`. To view, edit, or delete a listed event, pass its `id` and use its `calendar.id` as `ref`. When deleting, choose the organizer's copy to delete the event or the invitee's copy to decline the invitation.
 
 ## Resources
 
