@@ -38,7 +38,8 @@ export class ProjectMemberGroupApi {
       init,
     );
 
-    return { ...response, result: response.result ?? [] };
+    // The API wraps the page in an extra array: `result: [[group, ...]]`.
+    return { ...response, result: (response.result ?? []).flat() };
   }
 }
 
@@ -62,7 +63,7 @@ export interface ProjectMemberGroupDetail {
 export type ProjectMemberGroupListParams = PageParams;
 
 export interface ProjectMemberGroupListResponse extends CountedRestResponse {
-  result: ProjectMemberGroup[];
+  result: ProjectMemberGroup[][];
 }
 
 export interface ProjectMemberGroupDetailResponse extends RestResponse {

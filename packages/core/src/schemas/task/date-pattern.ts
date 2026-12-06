@@ -4,5 +4,5 @@ export const datePatternSchema = z
   .string()
   .regex(
     /^(?:today|thisweek|prev-\d+d|next-\d+d|[^~]+~[^~]+)$/,
-    'Must be one of `today`, `thisweek`, `prev-Nd`, `next-Nd`, or `<startISO>~<endISO>`.',
+    'Must be `today`, `thisweek`, `prev-Nd` or `next-Nd` (N days, e.g. `prev-7d`), or an ISO range `<start>~<end>`.',
   );

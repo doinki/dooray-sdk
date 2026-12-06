@@ -13,7 +13,12 @@ export function resolveTaskId({ id, ref }: { id?: string; ref?: string }): Resol
   if (explicitId) return { id: explicitId };
 
   const trimmed = ref?.trim();
-  if (!trimmed) throw new RefError(trimmed);
+  if (!trimmed) {
+    throw new RefError(
+      trimmed,
+      'The ref is empty. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL.',
+    );
+  }
 
   const url = tryParseUrl(trimmed);
   return url ? resolveTaskIdFromUrl({ ref: trimmed, url }) : resolveTaskIdFromNumeric(trimmed);
@@ -28,8 +33,18 @@ function resolveTaskIdFromNumeric(ref: string): ResolvedTaskId {
 function resolveTaskIdFromUrl({ ref, url }: { ref: string; url: URL }): ResolvedTaskId {
   const data = parseUrlRef(url);
 
-  if (data.type !== 'task') throw new RefError(ref);
-  if (!data.id) throw new RefError(ref);
+  if (data.type !== 'task') {
+    throw new RefError(
+      ref,
+      'The URL is not a task URL. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL.',
+    );
+  }
+  if (!data.id) {
+    throw new RefError(
+      ref,
+      'The URL has no task id. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL that includes the task id.',
+    );
+  }
 
   return data.projectId ? { id: data.id, projectId: data.projectId } : { id: data.id };
 }

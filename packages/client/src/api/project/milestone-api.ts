@@ -101,9 +101,10 @@ export interface MilestoneCreateResponse extends RestResponse {
   result: { id: string };
 }
 
+// Not a partial update: `name` and `status` are required, and omitting `startedAt` or `endedAt` clears it.
 export interface MilestoneUpdateBody {
-  endedAt?: string;
-  name?: string;
-  startedAt?: string;
-  status?: MilestoneStatus;
+  endedAt?: null | string;
+  name: string;
+  startedAt?: null | string;
+  status: MilestoneStatus;
 }

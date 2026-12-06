@@ -13,10 +13,10 @@ const inputSchema = {
   contentType: z
     .string()
     .optional()
-    .describe('MIME type for the attachment (default: inferred from the extension, else application/octet-stream).'),
+    .describe('MIME type (default: inferred from the file extension, else application/octet-stream).'),
   filePath: z
     .string()
-    .describe("Absolute server path of the file to attach; the attachment keeps this file's base name."),
+    .describe("Absolute path of the file on the server host; the attachment keeps this file's base name."),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskFileUploadArgs>, z.ZodType>;
 
@@ -25,7 +25,8 @@ export function registerTaskFileUpload(server: McpServer, api: DoorayApi): void 
     'task_file_upload',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Attach a local file to a task; the returned file id can be passed as a fileIds value.',
+      description:
+        'Attach a file from the server host to a task. The returned `id` can be passed in fileIds to task_comment_create or task_comment_update.',
       inputSchema,
       title: 'Upload task file',
     },

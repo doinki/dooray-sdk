@@ -10,8 +10,16 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  attachFileId: z.string().describe('Attach file id; from wiki_view.'),
-  outputPath: z.string().describe('Absolute local path (including filename) to write; overwrites any existing file.'),
+  attachFileId: z
+    .string()
+    .describe(
+      "The file's `attachFileId`; from wiki_view (entries in `files` and `images`), wiki_file_upload, or wiki_project_file_upload.",
+    ),
+  outputPath: z
+    .string()
+    .describe(
+      "Absolute path on the server host, including the filename (e.g. `/tmp/spec.pdf`); the directory must already exist, and any existing file is overwritten. The file's original name is not applied automatically.",
+    ),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<WikiProjectFileDownloadArgs>, z.ZodType>;
 
@@ -19,8 +27,9 @@ export function registerWikiProjectFileDownload(server: McpServer, api: DoorayAp
   server.registerTool(
     'wiki_project_file_download',
     {
-      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Download a wiki-level attach file to a local file at outputPath.',
+      annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
+      description:
+        "Download a wiki file by its `attachFileId` to outputPath on the server host. To download by a page's attachment file id instead, use wiki_file_download.",
       inputSchema,
       title: 'Download wiki file',
     },

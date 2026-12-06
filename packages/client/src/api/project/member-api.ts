@@ -1,7 +1,7 @@
 import type { DoorayClient } from '../../lib/dooray-client';
 import type { CountedRestResponse, PageParams } from '../../lib/pagination';
 import type { RestRequestInit } from '../../lib/rest-request';
-import type { RestResponse } from '../../lib/rest-response';
+import type { EmptyRestResponse, RestResponse } from '../../lib/rest-response';
 import { url } from '../../lib/url';
 
 export class ProjectMemberApi {
@@ -45,9 +45,18 @@ export class ProjectMemberApi {
       init,
     );
   }
+
+  public remove({ path }: { path: { memberId: string; projectId: string } }, init?: RestRequestInit) {
+    return this.#client.delete<EmptyRestResponse>(
+      {
+        path: url`project/v1/projects/${path.projectId}/members/${path.memberId}`,
+      },
+      init,
+    );
+  }
 }
 
-export type ProjectMemberRole = 'admin' | 'leaver' | 'member' | 'postuser';
+export type ProjectMemberRole = 'admin' | 'leaver' | 'member' | 'postuser' | 'taskuser';
 
 export type ProjectMemberAssignableRole = 'admin' | 'member';
 
@@ -65,7 +74,8 @@ export interface ProjectMemberListResponse extends CountedRestResponse {
 }
 
 export interface ProjectMemberDetailResponse extends RestResponse {
-  result: ProjectMember;
+  // `null` when the member has never belonged to the project.
+  result: null | ProjectMember;
 }
 
 export interface ProjectMemberAddBody {

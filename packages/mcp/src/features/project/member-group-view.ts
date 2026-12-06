@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Member-group id from project_member_group_list.'),
+  id: z.string().describe('Member group id; from project_member_group_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<ProjectMemberGroupViewArgs>, z.ZodType>;
 

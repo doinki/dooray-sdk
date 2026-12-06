@@ -25,8 +25,8 @@ export class ContactApi {
     );
   }
 
-  public search({ body }: { body: ContactSearchBody }, init?: RestRequestInit) {
-    return this.#client.post<ContactSearchResponse>({ body, path: 'contacts/v1/contacts/search' }, init);
+  public search({ body, params }: { body: ContactSearchBody; params?: ContactSearchParams }, init?: RestRequestInit) {
+    return this.#client.post<ContactSearchResponse>({ body, params, path: 'contacts/v1/contacts/search' }, init);
   }
 }
 
@@ -68,6 +68,9 @@ export interface ContactDetailResponse extends RestResponse {
 export interface ContactSearchBody {
   all: string[];
 }
+
+// Undocumented: the search is paginated through query parameters.
+export type ContactSearchParams = PageParams;
 
 export interface ContactSearchResult {
   company: string;

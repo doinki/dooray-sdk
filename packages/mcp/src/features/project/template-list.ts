@@ -24,7 +24,7 @@ export function registerProjectTemplateList(server: McpServer, api: DoorayApi): 
       description:
         "List a project's task templates (metadata only); use project_template_view for a template's body and guide.",
       inputSchema,
-      title: 'List project templates',
+      title: 'List task templates',
     },
     (args) =>
       runTool(async () => {

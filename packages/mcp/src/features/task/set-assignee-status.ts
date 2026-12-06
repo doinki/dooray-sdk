@@ -19,7 +19,7 @@ export function registerTaskSetAssigneeStatus(server: McpServer, api: DoorayApi)
   server.registerTool(
     'task_set_assignee_status',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description: "Set one assignee's personal status on a task (not the task's overall status).",
       inputSchema,
       title: 'Set assignee status',

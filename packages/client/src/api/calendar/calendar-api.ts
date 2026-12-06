@@ -19,6 +19,10 @@ export class CalendarApi {
     return this.#client.delete<EmptyRestResponse>({ path: url`calendar/v1/calendars/${path.calendarId}` }, init);
   }
 
+  public fetchBusyHours({ body }: { body: CalendarFetchBusyHoursBody }, init?: RestRequestInit) {
+    return this.#client.post<CalendarFetchBusyHoursResponse>({ body, path: 'calendar/v1/fetch-busy-hours' }, init);
+  }
+
   public get({ path }: { path: { calendarId: string } }, init?: RestRequestInit) {
     return this.#client.get<CalendarDetailResponse>({ path: url`calendar/v1/calendars/${path.calendarId}` }, init);
   }
@@ -156,4 +160,28 @@ export interface CalendarCreateResponse extends RestResponse {
 
 export interface CalendarSetMembersBody {
   calendarMemberList: CalendarMember[];
+}
+
+export interface CalendarFetchBusyHoursBody {
+  beginDateTime: string;
+  endDateTime: string;
+  organizationMemberIds: string[];
+}
+
+export interface CalendarFetchBusyHoursResult {
+  busyHours: Array<{ endedAt: string; startedAt: string }>;
+  member: {
+    defaultOrganization: { id: string; name: string };
+    id: string;
+    name: string;
+    positionName: null | string;
+    primaryDepartment: { id: null | string; name: null | string };
+  };
+  officeHours: Array<{ begin: string; end: string }>;
+  // Documented as an array, but the live API returns `null` when the member has no out-of-office hours.
+  outOfOfficeHours: Array<{ begin: string; end: string }> | null;
+}
+
+export interface CalendarFetchBusyHoursResponse extends RestResponse {
+  result: CalendarFetchBusyHoursResult[];
 }

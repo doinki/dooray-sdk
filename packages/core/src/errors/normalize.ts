@@ -4,6 +4,7 @@ import { RefError } from '../resolve/errors';
 import { extractMessage } from '../utils/extract-message';
 import { isNetworkError } from '../utils/is-network-error';
 import { fromRestResponseError } from './rest';
+import { RETRY_HINT } from './retry-hint';
 import type { SurfaceError } from './surface';
 import { DoorayError } from './surface';
 
@@ -19,7 +20,9 @@ export function toSurfaceError(error: unknown): SurfaceError {
   if (error instanceof RefError) {
     return {
       code: 'validation',
-      hint: 'Pass a 19-digit id, `projectId/id`, or a Dooray URL.',
+      hint:
+        error.hint ??
+        'Pass ref as a 19-digit id, a `<projectId>/<id>` pair, or a Dooray URL of the kind its description names; look up an unknown id with a list tool.',
       message: error.message,
     };
   }
@@ -29,14 +32,14 @@ export function toSurfaceError(error: unknown): SurfaceError {
   if (isNetworkError(error)) {
     return {
       code: 'network',
-      hint: 'Check your network connection and try again.',
-      message: 'Could not connect to the Dooray API.',
+      hint: RETRY_HINT,
+      message: 'Communication with the Dooray API failed.',
     };
   }
 
   return {
     code: 'server',
-    hint: 'Try again. If it keeps failing, report the issue.',
+    hint: `Check any input named in the error, such as a file path on the server host. ${RETRY_HINT}`,
     message: extractMessage(error) ?? 'An unexpected error occurred.',
   };
 }

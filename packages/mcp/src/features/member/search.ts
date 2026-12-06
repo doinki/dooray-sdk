@@ -11,9 +11,9 @@ const inputSchema = {
   email: z
     .array(z.email())
     .optional()
-    .describe('Filter by email, exact match; any one in the array matches (e.g. `["a@ex.com"]`).'),
+    .describe('Match members whose `externalEmailAddress` equals any address in the list.'),
   exactUserCode: z.string().optional().describe('Filter by user code, exact match.'),
-  name: z.string().optional().describe('Filter by display name.'),
+  name: z.string().optional().describe('Filter by display name, case-insensitive substring match.'),
   page: pageSchema,
   size: sizeSchema,
   ssoId: z.string().optional().describe('Filter by SSO/IdP user id (e.g. employee number).'),

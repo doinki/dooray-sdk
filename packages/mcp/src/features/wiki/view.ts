@@ -18,7 +18,8 @@ export function registerWikiView(server: McpServer, api: DoorayApi): void {
     'wiki_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a wiki page's full detail, including body, referrers, and attached file metadata.",
+      description:
+        'Get a wiki page with its body, CC members (`referrers`), and metadata for attachments (`files`) and inline images (`images`).',
       inputSchema,
       title: 'View wiki page',
     },

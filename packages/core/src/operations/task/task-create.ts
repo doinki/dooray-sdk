@@ -10,7 +10,6 @@ export interface TaskCreateArgs {
   body?: string;
   cc?: string[];
   dueDate?: string;
-  dueDateFlag?: boolean;
   milestoneId?: string;
   mimeType?: BodyMimeType;
   parentId?: string;
@@ -32,7 +31,6 @@ export async function runTaskCreate({ api, args }: TaskCreateContext) {
     body: {
       body: { content: args.body ?? '', mimeType: args.mimeType ?? DEFAULT_BODY_MIME_TYPE },
       dueDate: args.dueDate,
-      dueDateFlag: args.dueDateFlag,
       milestoneId: args.milestoneId,
       parentPostId: args.parentId,
       priority: args.priority,

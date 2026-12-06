@@ -12,18 +12,15 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z
-    .string()
-    .describe(`New comment body (Markdown unless mimeType is text/html). Replaces the whole body. ${BODY_SYNTAX_HINT}`),
+  body: z.string().describe(`New comment body — Markdown unless mimeType is \`text/html\`. ${BODY_SYNTAX_HINT}`),
   commentId: z.string().describe('Comment id to update; from task_comment_list.'),
   fileIds: z
     .array(z.string())
     .optional()
-    .describe('Attachment file ids; from task_file_list. Replaces the whole list; omit to keep current.'),
-  mimeType: z
-    .enum(BODY_MIME_TYPES)
-    .optional()
-    .describe('Body content type — text/x-markdown or text/html (default: text/x-markdown).'),
+    .describe(
+      'Replacement list of attachment IDs from task_file_upload or task_file_list. Omit to keep existing attachments.',
+    ),
+  mimeType: z.enum(BODY_MIME_TYPES).optional().describe('Body content type (default: `text/x-markdown`).'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskCommentUpdateArgs>, z.ZodType>;
 
@@ -31,8 +28,8 @@ export function registerTaskCommentUpdate(server: McpServer, api: DoorayApi): vo
   server.registerTool(
     'task_comment_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Edit a task comment; body and fileIds each replace the whole value.',
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description: "Replace a task comment's body and, if fileIds is passed, its attachments.",
       inputSchema,
       title: 'Update task comment',
     },

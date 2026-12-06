@@ -2,8 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 
 export const BODY_SYNTAX_URI = 'dooray-mcp://docs/body-syntax';
 
-/** One-line pointer appended to the `body` description of every body-accepting tool. */
-export const BODY_SYNTAX_HINT = `Dooray Markdown extensions (task links, mentions, callouts, layouts, embeds) are documented in the ${BODY_SYNTAX_URI} resource.`;
+export const BODY_SYNTAX_HINT = `For Dooray Markdown extensions, see \`${BODY_SYNTAX_URI}\`.`;
 
 const BODY_SYNTAX = [
   '# Dooray body syntax',
@@ -12,9 +11,9 @@ const BODY_SYNTAX = [
   '',
   '## Links and references',
   '',
-  '- Task link — `[text](dooray://<organizationId>/tasks/<taskId>)`. Rendered links gain `project/number | title` metadata, so put them on their own line in long sentences. The organization id is `defaultOrganization.id` from `member_me`.',
+  '- Task link — `[text](dooray://<organizationId>/tasks/<taskId>)`. Use `defaultOrganization.id` from member_me. Put the link on its own line so the expanded title is easy to read. To open the linked task, pass the final `<taskId>` as `ref` to task_view.',
   '- Member mention — `[@Name](dooray://<organizationId>/members/<memberId>)`',
-  '- Inline image — `![alt](/files/<fileId>)`; file ids come from the file upload tools.',
+  '- Inline image — in a task, `![alt](/files/<fileId>)` with the id from task_file_upload; in a wiki page, `![alt](/wikis/<projectId>/files/<attachFileId>)` with the `attachFileId` from wiki_file_upload or wiki_project_file_upload (type `inline_image`).',
   '',
   '## Blocks',
   '',
@@ -72,7 +71,7 @@ export function registerBodySyntaxResource(server: McpServer): void {
     {
       annotations: { audience: ['assistant'] },
       description:
-        'Dooray-flavored Markdown extensions for task/wiki bodies and comments. Read before writing a body that needs task links, member mentions, callouts, collapsibles, column layouts, `:datetime`, or diagram/embed fences.',
+        'Dooray-flavored Markdown extensions for task/wiki bodies and comments. Read before writing a body that needs task links, member mentions, inline images, callouts, collapsibles, column layouts, `:datetime`, or diagram/embed fences.',
       mimeType: 'text/markdown',
       size: Buffer.byteLength(BODY_SYNTAX),
       title: 'Dooray body syntax',

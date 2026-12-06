@@ -3,14 +3,13 @@ import type { Task, TaskPriority, TaskUpdateBody, TaskUserInput } from '@dooray-
 
 import type { BodyMimeType } from '../../constants/task';
 import { createMemberIdResolver } from '../../utils/resolve-member-id';
-import { toEmailUserRef, toMemberRef } from '../../utils/task-user-ref';
+import { toEmailUserRef, toGroupRef, toMemberRef } from '../../utils/task-user-ref';
 
 export interface TaskUpdateArgs {
   assignees?: string[];
   body?: string;
   cc?: string[];
   dueDate?: null | string;
-  dueDateFlag?: boolean;
   id: string;
   milestoneId?: string;
   mimeType?: BodyMimeType;
@@ -26,7 +25,8 @@ interface TaskUpdateContext {
   args: TaskUpdateArgs;
 }
 
-type Recipients = Task['users']['to'];
+// `cc` is the wider of the two shapes: its group members have no `workflowId`.
+type Recipients = Task['users']['cc'];
 
 export async function runTaskUpdate({ api, args }: TaskUpdateContext) {
   const { result: task } = await api.projectTask.getById({ path: { taskId: args.id } });
@@ -48,7 +48,7 @@ async function buildUpdateBody(api: DoorayApi, args: TaskUpdateArgs, task: Task)
   return {
     body: { content: args.body ?? task.body.content, mimeType: args.mimeType ?? task.body.mimeType },
     dueDate: args.dueDate === undefined ? task.dueDate : args.dueDate,
-    dueDateFlag: args.dueDateFlag ?? task.dueDateFlag,
+    dueDateFlag: task.dueDateFlag,
     milestoneId: args.milestoneId ?? task.milestone?.id,
     priority: args.priority ?? task.priority,
     subject: args.title ?? task.subject,
@@ -71,10 +71,9 @@ async function resolveRecipients(
 }
 
 function keepRecipients(recipients: Recipients): TaskUserInput[] {
-  return recipients.flatMap((recipient): TaskUserInput[] => {
-    if (recipient.type === 'group')
-      return recipient.group.members.map((member) => toMemberRef(member.organizationMemberId));
-    if (recipient.type === 'emailUser') return [toEmailUserRef(recipient.emailUser)];
-    return [toMemberRef(recipient.member.organizationMemberId)];
+  return recipients.map((recipient) => {
+    if (recipient.type === 'group') return toGroupRef(recipient.group.projectMemberGroupId);
+    if (recipient.type === 'emailUser') return toEmailUserRef(recipient.emailUser);
+    return toMemberRef(recipient.member.organizationMemberId);
   });
 }

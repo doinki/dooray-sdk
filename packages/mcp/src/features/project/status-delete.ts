@@ -11,7 +11,7 @@ import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
   id: z.string().describe('Status id to delete; from project_status_list.'),
-  moveTo: z.string().describe('Status id that receives the deleted status’s tasks; from project_status_list.'),
+  moveTo: z.string().describe("Status id that receives the deleted status's tasks; from project_status_list."),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<StatusDeleteArgs>, z.ZodType>;
 

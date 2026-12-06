@@ -11,21 +11,19 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z.string().optional().describe(`New page body (Markdown). Omit to keep current. ${BODY_SYNTAX_HINT}`),
-  cc: z
-    .array(z.string())
-    .optional()
-    .describe('Referrer member ids, or `@me`. Replaces the whole list; omit to keep current.'),
+  body: z.string().optional().describe(`New page body in Markdown. ${BODY_SYNTAX_HINT}`),
+  cc: z.array(z.string()).optional().describe('Replacement list of CC member IDs or `@me`. Pass `[]` to clear it.'),
   ref: wikiScopeShape.ref,
-  title: z.string().optional().describe('New page title. Omit to keep current.'),
+  title: z.string().optional().describe('New page title.'),
 } satisfies Record<keyof WikiScopedArgs<WikiUpdateArgs>, z.ZodType>;
 
 export function registerWikiUpdate(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'wiki_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Edit a wiki page's title, body, or referrers; omitted fields keep their current values.",
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description:
+        "Edit a wiki page's title, body, or CC list. Omitted fields keep the values read at the start of the update.",
       inputSchema,
       title: 'Update wiki page',
     },

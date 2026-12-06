@@ -124,7 +124,7 @@ export interface TaskCommentDetailResponse extends RestResponse {
 
 export interface TaskCommentBodyInput {
   content: string;
-  mimeType?: 'text/html' | 'text/x-markdown';
+  mimeType: 'text/html' | 'text/x-markdown';
 }
 
 export interface TaskCommentCreateBody {

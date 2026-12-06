@@ -17,8 +17,9 @@ export function registerTaskClose(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'task_close',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Mark a task done — sets it to the project's closed status and completes every assignee's status.",
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description:
+        "Mark a task done — sets it to its project's default closed status and completes every assignee's status.",
       inputSchema,
       title: 'Close task',
     },

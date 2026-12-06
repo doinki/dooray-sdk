@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Task-template id from project_template_list.'),
+  id: z.string().describe('Template id; from project_template_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<TemplateDeleteArgs>, z.ZodType>;
 
@@ -21,7 +21,7 @@ export function registerProjectTemplateDelete(server: McpServer, api: DoorayApi)
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description: 'Delete a task template from a project. Irreversible.',
       inputSchema,
-      title: 'Delete project template',
+      title: 'Delete task template',
     },
     (args) =>
       runTool(async () => {

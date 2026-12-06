@@ -183,18 +183,20 @@ export type TaskPriority = 'high' | 'highest' | 'low' | 'lowest' | 'none' | 'nor
 
 export interface TaskBody {
   content: string;
-  mimeType: 'text/html' | 'text/x-markdown';
+  mimeType: 'text/html' | 'text/plain' | 'text/x-markdown';
 }
 
 export type TaskWorkflowClass = WorkflowClass;
 
 export type TaskUserInput =
   | { emailUser: { emailAddress: string; name?: string }; type: 'emailUser' }
+  | { group: { projectMemberGroupId: string }; type: 'group' }
   | { member: { organizationMemberId: string }; type: 'member' };
 
+// A task update replaces both lists; an omitted list is cleared.
 export interface TaskUsersInput {
   cc?: TaskUserInput[];
-  to: TaskUserInput[];
+  to?: TaskUserInput[];
 }
 
 export interface TaskSummary {
@@ -203,6 +205,7 @@ export interface TaskSummary {
   dueDate?: null | string;
   dueDateFlag?: boolean;
   endedAt?: string;
+  estimatedDays?: number;
   fileIdList: string[];
   id: string;
   milestone: { closedAt: null | string; id: string; name: string } | null;
@@ -210,6 +213,7 @@ export interface TaskSummary {
   parent?: { id: string; number: number; subject: string } | null;
   priority: TaskPriority;
   project: { code: string; id: string; projectCategoryId: null | string };
+  startedAt?: string;
   subject: string;
   tags: Array<{ id: string }>;
   taskNumber: string;
@@ -217,14 +221,14 @@ export interface TaskSummary {
   users: {
     cc: Array<
       | {
-          emailUser: { emailAddress: string; name: string };
+          emailUser: { emailAddress: string; name: null | string };
           type: 'emailUser';
           workflow?: { id: string; name: string };
         }
       | {
           group: {
             code: string;
-            members: Array<{ name: string; organizationMemberId: string; workflowId: string }>;
+            members: Array<{ name: string; organizationMemberId: string; workflowId?: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
@@ -241,7 +245,7 @@ export interface TaskSummary {
       | { member: { name: string; organizationMemberId: string }; type: 'member' };
     to: Array<
       | {
-          emailUser: { emailAddress: string; name: string };
+          emailUser: { emailAddress: string; name: null | string };
           type: 'emailUser';
           workflow?: { id: string; name: string };
         }
@@ -266,12 +270,13 @@ export interface TaskSummary {
 }
 
 export interface Task {
-  body: { content: string; mimeType: 'text/html' | 'text/x-markdown' };
+  body: TaskBody;
   closed: boolean;
   createdAt: string;
   dueDate?: null | string;
   dueDateFlag?: boolean;
   endedAt?: string;
+  estimatedDays?: number;
   fileIdList?: string[];
   files?: Array<{ id: string; name: string; size: number | string }>;
   id: string;
@@ -280,6 +285,7 @@ export interface Task {
   parent?: { id: string; number: number; subject: string } | null;
   priority: TaskPriority;
   project: { code: string; id: string; projectCategoryId: null | string };
+  startedAt?: string;
   subject: string;
   tags: Array<{ id: string }>;
   taskNumber: string;
@@ -287,14 +293,14 @@ export interface Task {
   users: {
     cc: Array<
       | {
-          emailUser: { emailAddress: string; name: string };
+          emailUser: { emailAddress: string; name: null | string };
           type: 'emailUser';
           workflow?: { id: string; name: string };
         }
       | {
           group: {
             code: string;
-            members: Array<{ name: string; organizationMemberId: string; workflowId: string }>;
+            members: Array<{ name: string; organizationMemberId: string; workflowId?: string }>;
             projectMemberGroupId: string;
           };
           type: 'group';
@@ -311,7 +317,7 @@ export interface Task {
       | { member: { name: string; organizationMemberId: string }; type: 'member' };
     to: Array<
       | {
-          emailUser: { emailAddress: string; name: string };
+          emailUser: { emailAddress: string; name: null | string };
           type: 'emailUser';
           workflow?: { id: string; name: string };
         }
@@ -347,7 +353,8 @@ export type TaskListParams = {
   postNumber?: number;
   postWorkflowClasses?: TaskWorkflowClass[];
   postWorkflowIds?: string[];
-  subjects?: string[];
+  // A single substring of the title, not a list; the API does not split it on commas.
+  subjects?: string;
   tagIds?: string[];
   toMemberIds?: string[];
   toMemberSize?: 0 | 1;
@@ -366,12 +373,14 @@ export interface TaskCreateBody {
   body: TaskBody;
   dueDate?: null | string;
   dueDateFlag?: boolean;
+  endedAt?: null | string;
   milestoneId?: string;
   parentPostId?: string;
   priority?: TaskPriority;
+  startedAt?: null | string;
   subject: string;
   tagIds?: string[];
-  users: TaskUsersInput;
+  users?: TaskUsersInput;
 }
 
 export interface TaskCreateResponse extends RestResponse {
@@ -382,12 +391,16 @@ export interface TaskUpdateBody {
   body?: TaskBody;
   dueDate?: null | string;
   dueDateFlag?: boolean;
-  milestoneId?: string;
+  endedAt?: null | string;
+  estimatedDays?: null | number;
+  milestoneId?: null | string;
   priority?: TaskPriority;
+  startedAt?: null | string;
   subject?: string;
   tagIds?: string[];
   users?: TaskUsersInput;
-  version?: null | number;
+  // Checked only when `body` is sent; a mismatch is rejected with 400.
+  version?: number;
 }
 
 export interface TaskSetWorkflowBody {
@@ -395,7 +408,8 @@ export interface TaskSetWorkflowBody {
 }
 
 export interface TaskSetParentBody {
-  parentPostId: string;
+  // `null` detaches the task from its parent.
+  parentPostId: null | string;
 }
 
 export interface TaskMoveResponse extends RestResponse {
@@ -405,7 +419,13 @@ export interface TaskMoveResponse extends RestResponse {
   };
 }
 
-export type TaskSetParentResponse = TaskMoveResponse;
+export interface TaskSetParentResponse extends RestResponse {
+  result: {
+    post: { id: string };
+    // Documented as `{ id }`, but the live API returns only `projectCategoryId`.
+    project: { projectCategoryId: null | string };
+  };
+}
 
 export interface TaskMoveBody {
   includeSubPosts?: boolean;
@@ -413,7 +433,7 @@ export interface TaskMoveBody {
 }
 
 export interface TaskDraftCreateBody {
-  body: TaskBody;
+  body?: TaskBody;
   dueDate?: null | string;
   dueDateFlag?: boolean;
   milestoneId?: string;
@@ -421,7 +441,7 @@ export interface TaskDraftCreateBody {
   projectId: string;
   subject: string;
   tagIds?: string[];
-  users: TaskUsersInput;
+  users?: TaskUsersInput;
 }
 
 export interface TaskDraftCreateResponse extends RestResponse {

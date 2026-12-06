@@ -10,7 +10,9 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  parentId: z.string().describe('Parent task id, in the same project; from task_list.'),
+  parentId: z
+    .string()
+    .describe('Parent task id — a task in the same project that is not itself a subtask; from task_list.'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskSetParentArgs>, z.ZodType>;
 
@@ -18,8 +20,9 @@ export function registerTaskSetParent(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'task_set_parent',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Re-parent a task as a subtask of parentId within the same project.',
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      description:
+        'Make a task a subtask of parentId within the same project. A subtask cannot be turned back into a top-level task through this server.',
       inputSchema,
       title: 'Set task parent',
     },

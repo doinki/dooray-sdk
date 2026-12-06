@@ -1,32 +1,33 @@
 import type { RestResponseError } from '@dooray-sdk/client/lib';
 import { CONTRACT_VIOLATION_RESULT_CODE } from '@dooray-sdk/client/lib';
 
+import { RETRY_HINT } from './retry-hint';
 import type { SurfaceError, SurfaceErrorCode } from './surface';
 
 const REST_STATUS_MAP: Record<number, { code: SurfaceErrorCode; hint: string; prefix: string }> = {
   401: {
     code: 'unauthorized',
-    hint: 'Check that your Dooray API token is valid and not expired.',
+    hint: "Do not retry. Tell the user that the server's Dooray API token is invalid or expired.",
     prefix: 'Authentication failed',
   },
   403: {
     code: 'unauthorized',
-    hint: 'Your token lacks permission for this resource.',
+    hint: 'Do not retry. Tell the user that the caller lacks permission for this action.',
     prefix: 'Permission denied',
   },
   404: {
     code: 'validation',
-    hint: 'Check the id — the resource does not exist or is not visible to your token.',
+    hint: 'Check the ids passed — the resource does not exist or is not visible to the caller.',
     prefix: 'Not found',
   },
   409: {
     code: 'validation',
-    hint: 'The resource already exists or has changed. Re-fetch, then retry.',
+    hint: 'The resource already exists or has changed since it was read. View its current state before deciding whether to retry.',
     prefix: 'Conflict',
   },
   415: {
     code: 'validation',
-    hint: 'Set the correct Content-Type for the request.',
+    hint: 'If the call passed contentType or mimeType, correct or omit it; otherwise tell the user.',
     prefix: 'Unsupported media type',
   },
 };
@@ -40,8 +41,16 @@ export function fromRestResponseError(error: RestResponseError): SurfaceError {
   if (resultCode === CONTRACT_VIOLATION_RESULT_CODE) {
     return {
       code: 'server',
-      hint: 'The Dooray API returned an unexpected response. Retry, and report it if it persists.',
+      hint: RETRY_HINT,
       message: `Unexpected response from the Dooray API${detail}.`,
+    };
+  }
+
+  if (resultMessage === 'USER_INVALID_ATTENDEE_CANNOT_DELETE_SCHEDULE_WITH_OPTION') {
+    return {
+      code: 'validation',
+      hint: 'Use the series ID only if the user wants to decline every occurrence.',
+      message: 'An invitee cannot decline individual occurrences of a recurring event.',
     };
   }
 
@@ -66,14 +75,14 @@ export function fromRestResponseError(error: RestResponseError): SurfaceError {
   if (status >= 500) {
     return {
       code: 'server',
-      hint: 'A temporary Dooray API error. Try again shortly.',
+      hint: `Wait briefly. ${RETRY_HINT}`,
       message: `Dooray API server error${detail}.`,
     };
   }
 
   return {
     code: 'validation',
-    hint: 'Check the request parameters.',
+    hint: 'Check the arguments against their parameter descriptions; the message may name the one at fault.',
     message: `Bad request${detail}.`,
   };
 }

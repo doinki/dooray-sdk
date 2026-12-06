@@ -22,12 +22,12 @@ const inputSchema = {
   created: datePatternSchema
     .optional()
     .describe(
-      'Filter by creation date — `today`, `thisweek`, `prev-Nd`, `next-Nd`, or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
+      'Filter by creation date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
     ),
   due: datePatternSchema
     .optional()
     .describe(
-      'Filter by due date — `today`, `thisweek`, `prev-Nd`, `next-Nd`, or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
+      'Filter by due date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
     ),
   milestone: z.array(z.string()).optional().describe('Filter by milestone id; from project_milestone_list.'),
   number: z.coerce
@@ -35,14 +35,11 @@ const inputSchema = {
     .int()
     .positive()
     .optional()
-    .describe('Filter by task number — the numeric part of the task key (e.g. 123 for ABC-123).'),
+    .describe('Filter by task number — the number after the slash in `taskNumber` (e.g. `123` for `ABC/123`).'),
   page: pageSchema,
-  parent: z.string().optional().describe("Parent task id; returns that task's subtasks."),
+  parent: z.string().optional().describe("Filter by parent task id, returning only that task's subtasks."),
   ref: projectScopeShape.ref,
-  search: z
-    .array(z.string())
-    .optional()
-    .describe('Filter by exact task title; does not match partial titles or body text.'),
+  search: z.string().optional().describe('Filter by a substring of the task title; does not match body text.'),
   size: sizeSchema,
   sort: z
     .enum(SORT_OPTIONS)
@@ -52,12 +49,14 @@ const inputSchema = {
   statusClass: z
     .array(z.enum(STATUS_CLASSES))
     .optional()
-    .describe('Filter by status class — `backlog`, `registered`, `working`, or `closed`.'),
+    .describe(
+      'Filter by status class — `backlog` (waiting), `registered` (to do), `working` (in progress), or `closed` (done).',
+    ),
   tagIds: z.array(z.string()).optional().describe('Filter by tag id; from project_tag_list.'),
   updated: datePatternSchema
     .optional()
     .describe(
-      'Filter by last-updated date — `today`, `thisweek`, `prev-Nd`, `next-Nd`, or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
+      'Filter by last-updated date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
     ),
 } satisfies Record<keyof ProjectScopedArgs<TaskListArgs>, z.ZodType>;
 

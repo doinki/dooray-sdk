@@ -1,5 +1,5 @@
 import type { DoorayClient } from '../../lib/dooray-client';
-import type { CountedRestResponse, PageParams } from '../../lib/pagination';
+import type { PageParams } from '../../lib/pagination';
 import type { RestRequestInit } from '../../lib/rest-request';
 import type { RestResponse } from '../../lib/rest-response';
 import { url } from '../../lib/url';
@@ -29,7 +29,7 @@ export class ResourceApi {
     );
   }
 
-  public listReservable({ params }: { params?: ReservableResourceListParams } = {}, init?: RestRequestInit) {
+  public listReservable({ params }: { params: ReservableResourceListParams }, init?: RestRequestInit) {
     return this.#client.get<ReservableResourceListResponse>(
       { params, path: 'reservation/v1/reservable-resources' },
       init,
@@ -47,8 +47,9 @@ export interface ResourceCategory {
 
 export type ResourceCategoryListParams = PageParams;
 
-export interface ResourceCategoryListResponse extends CountedRestResponse {
+export interface ResourceCategoryListResponse extends RestResponse {
   result: ResourceCategory[];
+  totalCount?: number;
 }
 
 export interface Resource {
@@ -61,8 +62,9 @@ export interface ResourceListParams {
   resourceCategoryId?: string;
 }
 
-export interface ResourceListResponse extends CountedRestResponse {
+export interface ResourceListResponse extends RestResponse {
   result: Resource[];
+  totalCount?: number;
 }
 
 export interface MeetingRoomDetail {
@@ -141,9 +143,10 @@ export interface ReservableResource {
 }
 
 export interface ReservableResourceListParams {
-  resourceCategoryId?: string;
+  resourceCategoryId: string;
 }
 
-export interface ReservableResourceListResponse extends CountedRestResponse {
+export interface ReservableResourceListResponse extends RestResponse {
   result: ReservableResource[];
+  totalCount?: number;
 }

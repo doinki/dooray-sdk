@@ -15,40 +15,40 @@ const inputSchema = {
   assignees: z
     .array(z.string())
     .optional()
-    .describe('Assignee member ids or `@me`. Replaces the whole list; omit to keep current.'),
-  body: z
-    .string()
+    .describe(
+      'Member IDs from member_search or project_member_list, or `@me`. Replaces `users.to` in task_view, removing any `group` or `emailUser` entries.',
+    ),
+  body: z.string().optional().describe(`New task body in the selected format. ${BODY_SYNTAX_HINT}`),
+  cc: z
+    .array(z.string())
     .optional()
-    .describe(`New body (Markdown unless mimeType is text/html). Omit to keep current. ${BODY_SYNTAX_HINT}`),
-  cc: z.array(z.string()).optional().describe('CC member ids or `@me`. Replaces the whole list; omit to keep current.'),
+    .describe('CC member IDs or `@me`. Replaces `users.cc` in task_view, removing any `group` or `emailUser` entries.'),
   dueDate: z
     .string()
     .nullable()
     .optional()
     .describe(
-      'Due date with timezone offset (e.g. `2026-06-20+09:00`), or null to clear; applies only with dueDateFlag true. Omit to keep current.',
+      'ISO 8601 due date and time with a timezone offset (e.g. `2026-06-20T18:00:00+09:00`). Pass null to clear it.',
     ),
-  dueDateFlag: z.boolean().optional().describe('Set true with dueDate to apply it. Omit to keep current.'),
-  milestoneId: z.string().optional().describe('Milestone id; from project_milestone_list. Omit to keep current.'),
+  milestoneId: z.string().optional().describe('Milestone ID from project_milestone_list.'),
   mimeType: z
     .enum(BODY_MIME_TYPES)
     .optional()
-    .describe('Body content type — text/x-markdown or text/html (default: text/x-markdown). Pass alongside body.'),
-  priority: z
-    .enum(TASK_PRIORITIES)
-    .optional()
-    .describe('Priority — highest, high, normal, low, lowest, or none. Omit to keep current.'),
+    .describe(
+      'Omit to keep the existing body format, which may be HTML or plain text. To render Markdown, pass `text/x-markdown` with `body`.',
+    ),
+  priority: z.enum(TASK_PRIORITIES).optional().describe('New task priority.'),
   ref: taskScopeShape.ref,
   tagIds: z
     .array(z.string())
     .optional()
-    .describe('Tag ids; from project_tag_list. Replaces the whole list; omit to keep current.'),
-  title: z.string().optional().describe('New title. Omit to keep current.'),
+    .describe('Replacement list of tag IDs from project_tag_list. Include any tags required by the project.'),
+  title: z.string().optional().describe('New task title.'),
   version: z
     .number()
     .optional()
     .describe(
-      'Optimistic-lock version. Omit to apply to the latest revision. Pass a known version to fail on a concurrent edit.',
+      'Must match the current task version. No tool returns this value. Omitting it skips the version check, so concurrent edits can be overwritten.',
     ),
 } satisfies Record<keyof TaskScopedArgs<TaskUpdateArgs>, z.ZodType>;
 
@@ -56,9 +56,9 @@ export function registerTaskUpdate(server: McpServer, api: DoorayApi): void {
   server.registerTool(
     'task_update',
     {
-      annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
+      annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        "Edit a task's title, body, assignees, due date, priority, milestone, or tags. Omit a field to keep it; assignees, cc, and tagIds replace the whole list. When setting tagIds, keep any required tags (see project_tag_list) or the update fails. Status, project, and parent are not settable here.",
+        "Edit a task's title, body, recipients, due date, priority, milestone, or tags. Omitted fields keep the values read at the start of the update. Each supplied list replaces the entire list. Use task_set_status to change status, task_move to change project, or task_set_parent to change parent.",
       inputSchema,
       title: 'Update task',
     },
