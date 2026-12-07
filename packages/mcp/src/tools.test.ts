@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeAll, expect, test, vi } from 'vitest';
 
 import { registerCalendarTools } from './features/calendar';
 import { registerProjectTools } from './features/project';
+import { registerStreamTools } from './features/stream';
 import { registerTaskTools } from './features/task';
 import { registerWikiTools } from './features/wiki';
 
@@ -17,6 +18,7 @@ const server = new McpServer({ name: 'test-server', version: '1' });
 beforeAll(async () => {
   registerCalendarTools(server, api);
   registerProjectTools(server, api);
+  registerStreamTools(server, api);
   registerTaskTools(server, api);
   registerWikiTools(server, api);
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -84,4 +86,67 @@ test('an invitee who tries to decline one occurrence gets a series-specific erro
     hint: expect.stringContaining('only if the user wants to decline every occurrence'),
     message: expect.stringContaining('cannot decline individual occurrences'),
   });
+});
+
+test('the page after the end of the stream returns a null cursor', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json({
+      header: { isSuccessful: true, resultCode: 0, resultMessage: '' },
+      result: [],
+      totalCount: 0,
+    }),
+  );
+  const result = await client.callTool({
+    arguments: { before: '1781768002000000000', read: false },
+    name: 'stream_list',
+  });
+
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const [request] = fetch.mock.calls[0];
+  expect(request).toBeInstanceOf(Request);
+  expect(Object.fromEntries(new URL((request as Request).url).searchParams)).toEqual({
+    before: '1781768002000000000',
+    read: 'false',
+    size: '20',
+  });
+  expect(CallToolResultSchema.parse(result).structuredContent).toEqual({ cursor: null, data: [] });
+});
+
+test('a millisecond timestamp is rejected as a stream cursor before any request', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const result = await client.callTool({ arguments: { before: '1796570091000' }, name: 'stream_list' });
+
+  expect(fetch).not.toHaveBeenCalled();
+  const { content, isError } = CallToolResultSchema.parse(result);
+  expect(isError).toBe(true);
+  expect(content[0]).toMatchObject({
+    text: expect.stringContaining('19-digit string containing a Unix timestamp in nanoseconds'),
+  });
+});
+
+test.each([{ size: 0 }, { size: 201 }, { size: 1.5 }, { read: 'false' }, { before: '17817680020000000000' }])(
+  'stream arguments %j are rejected before any request',
+  async (args) => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const result = await client.callTool({ arguments: args, name: 'stream_list' });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(CallToolResultSchema.parse(result).isError).toBe(true);
+  },
+);
+
+test('the largest stream page size is sent to the API', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+    Response.json({
+      header: { isSuccessful: true, resultCode: 0, resultMessage: '' },
+      result: [],
+      totalCount: 0,
+    }),
+  );
+  await client.callTool({ arguments: { size: 200 }, name: 'stream_list' });
+
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const [request] = fetch.mock.calls[0];
+  expect(request).toBeInstanceOf(Request);
+  expect(Object.fromEntries(new URL((request as Request).url).searchParams)).toEqual({ size: '200' });
 });

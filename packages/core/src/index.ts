@@ -40,6 +40,7 @@ export * from './operations/project/tag-view';
 export * from './operations/project/template-delete';
 export * from './operations/project/template-list';
 export * from './operations/project/template-view';
+export * from './operations/stream/stream-list';
 export * from './operations/task/task-close';
 export * from './operations/task/task-comment-create';
 export * from './operations/task/task-comment-delete';
