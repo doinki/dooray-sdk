@@ -6,14 +6,13 @@ import packageJson from '../package.json';
 import { registerCalendarTools } from './features/calendar';
 import { registerMemberTools } from './features/member';
 import { registerProjectTools } from './features/project';
+import { registerStreamTools } from './features/stream';
 import { registerTaskTools } from './features/task';
 import { registerWikiTools } from './features/wiki';
 import { BODY_SYNTAX_URI, registerBodySyntaxResource } from './shared/body-syntax';
 import { createClient } from './shared/client';
 
 const instructions = [
-  'Browse and manage Dooray projects, tasks, members, wikis, and calendars.',
-  '',
   "Caller: the account that owns the server's API token. Every call acts as that account and can see and change only what it can. Where a parameter accepts `@me`, it means the caller; member_me returns the caller's profile.",
   '',
   'Tools: named `<entity>_<verb>` — shared verbs are `_list` (browse), `_view` (read one), and `_create` / `_update` / `_delete` (write).',
@@ -22,10 +21,11 @@ const instructions = [
   '- `task_*` — tasks and their comments and attachments.',
   '- `wiki_*` — wiki pages and their comments, attachments, and shared links.',
   "- `calendar_*` — calendars and their events, and members' busy hours.",
+  "- `stream_list` — view the caller's recent activity across Dooray.",
   '',
   'Refs: most tools take a `ref` that names the project, task, wiki page, or calendar to act on; each `ref` description lists the forms it accepts. A name or task number is not a ref: look up the id first with project_list, task_list, wiki_list, or calendar_list.',
   '',
-  'Lists: paged tools take `page` and `size` and return `paging`; request the next page while `paging.hasNext` is true, or pass `all` where a tool offers it.',
+  'For lists that accept `page` and `size`, request the next page while `paging.hasNext` is true, or pass `all` where the tool offers it. For `stream_list`, pass the returned `cursor` as `before`.',
   '',
   "Files: file tools read from and write to the server host's filesystem, not the agent's own.",
   '',
@@ -52,6 +52,7 @@ registerTaskTools(server, api);
 registerProjectTools(server, api);
 registerWikiTools(server, api);
 registerCalendarTools(server, api);
+registerStreamTools(server, api);
 
 async function main() {
   const transport = new StdioServerTransport();

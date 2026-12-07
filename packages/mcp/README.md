@@ -1,6 +1,6 @@
 # @dooray-sdk/mcp
 
-The Dooray MCP server connects AI agents to [Dooray](https://dooray.com), letting them browse and manage projects, tasks, members, wikis, and calendars through natural language. It runs over stdio on top of `@dooray-sdk/core` and `@dooray-sdk/client`.
+The [Dooray](https://dooray.com) MCP server lets AI agents manage projects, tasks, wikis, and calendars, look up members, and view recent activity. It runs over stdio on top of `@dooray-sdk/core` and `@dooray-sdk/client`.
 
 ## Run
 
@@ -72,6 +72,7 @@ Tools are named `<entity>_<verb>` and share a common set of verbs: `_list` (brow
 - **`task_*`** — list, view, create, update, close, move, set parent / status / assignee status; comments; file attachments
 - **`wiki_*`** — list wikis and pages, view, create, update, delete, move; comments; file attachments; shared links
 - **`calendar_*`** — list, view, create; events; busy hours
+- **`stream_list`** — list the caller's activity from the past two weeks
 
 ## References
 
