@@ -63,17 +63,23 @@ async function resolveRecipients(
   current: Recipients,
   resolveMemberId: (value: string) => Promise<string>,
 ): Promise<TaskUserInput[]> {
-  if (!values) return keepRecipients(current);
+  if (!values) {
+    return keepRecipients(current);
+  }
 
-  const ids = await Promise.all(values.map(resolveMemberId));
+  const ids = await Promise.all(values.map((value) => resolveMemberId(value)));
 
-  return ids.map(toMemberRef);
+  return ids.map((id) => toMemberRef(id));
 }
 
 function keepRecipients(recipients: Recipients): TaskUserInput[] {
   return recipients.map((recipient) => {
-    if (recipient.type === 'group') return toGroupRef(recipient.group.projectMemberGroupId);
-    if (recipient.type === 'emailUser') return toEmailUserRef(recipient.emailUser);
+    if (recipient.type === 'group') {
+      return toGroupRef(recipient.group.projectMemberGroupId);
+    }
+    if (recipient.type === 'emailUser') {
+      return toEmailUserRef(recipient.emailUser);
+    }
     return toMemberRef(recipient.member.organizationMemberId);
   });
 }

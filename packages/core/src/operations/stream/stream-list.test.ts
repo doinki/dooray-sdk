@@ -1,6 +1,5 @@
 import type { DoorayApi } from '@dooray-sdk/client';
 import type { StreamItem } from '@dooray-sdk/client/common';
-import { expect, test, vi } from 'vitest';
 
 import { runStreamList } from './stream-list';
 
@@ -53,8 +52,7 @@ test('sends no query parameters in a single request when the arguments are omitt
 
   await runStreamList({ api, args: {} });
 
-  expect(list).toHaveBeenCalledTimes(1);
-  expect(list).toHaveBeenCalledWith({ params: {} });
+  expect(list).toHaveBeenCalledExactlyOnceWith({ params: {} });
 });
 
 test('leaves out unknown items and keeps the other items in order', async () => {

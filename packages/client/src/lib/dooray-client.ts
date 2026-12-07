@@ -45,13 +45,17 @@ export class DoorayClient {
   async #dispatch(request: Request): Promise<Response> {
     try {
       await this.#onRequest?.(request);
-    } catch {}
+    } catch {
+      //
+    }
 
     const response = await fetch(request);
 
     try {
       await this.#onResponse?.(request, response);
-    } catch {}
+    } catch {
+      //
+    }
 
     return response;
   }
@@ -63,15 +67,21 @@ export class DoorayClient {
     const { body, params, path } = args;
     const normalizedPath = path.startsWith('/') ? path.substring(1) : path;
     const requestUrl = new URL(normalizedPath, this.#baseUrl);
-    if (params) appendSearchParams(requestUrl.searchParams, params);
+    if (params) {
+      appendSearchParams(requestUrl.searchParams, params);
+    }
 
     const headers = new Headers(init?.headers);
-    if (!headers.has(AUTHORIZATION_HEADER)) headers.set(AUTHORIZATION_HEADER, this.#authorization);
+    if (!headers.has(AUTHORIZATION_HEADER)) {
+      headers.set(AUTHORIZATION_HEADER, this.#authorization);
+    }
     const requestInit: RequestInit = { ...init, headers };
 
     if (isPlainObject(body) || Array.isArray(body)) {
       requestInit.body = JSON.stringify(body);
-      if (!headers.has(CONTENT_TYPE_HEADER)) headers.set(CONTENT_TYPE_HEADER, JSON_MIME_TYPE);
+      if (!headers.has(CONTENT_TYPE_HEADER)) {
+        headers.set(CONTENT_TYPE_HEADER, JSON_MIME_TYPE);
+      }
     } else {
       requestInit.body = body;
     }
@@ -79,45 +89,47 @@ export class DoorayClient {
     let request = new Request(requestUrl, requestInit);
     let response = await this.#dispatch(request);
 
-    if (requestInit.redirect === 'manual')
+    if (requestInit.redirect === 'manual') {
       ({ request, response } = await this.#followManualRedirects({ request, requestInit, response }));
+    }
 
-    if (!response.ok)
+    if (!response.ok) {
       throw await this.#notifyAndCreateError(request, response, await resolveErrorRestResponse(response));
+    }
 
     return { request, response };
   }
 
-  async #request<T extends RestResponse>(
-    args: RestRequestArgs,
-    init?: Omit<RequestInit, 'body'>,
-  ): Promise<{ data: T; request: Request; response: Response }> {
+  async #request<T extends RestResponse>(args: RestRequestArgs, init?: Omit<RequestInit, 'body'>): Promise<T> {
     const { request, response } = await this.requestRaw(args, init);
 
     const data = parseJson(await response.text());
 
-    if (!isRestResponse(data))
+    if (!isRestResponse(data)) {
       throw await this.#notifyAndCreateError(request, response, makeContractViolationRestResponse('unexpected-shape'));
+    }
 
-    if (!data.header.isSuccessful) throw await this.#notifyAndCreateError(request, response, data);
+    if (!data.header.isSuccessful) {
+      throw await this.#notifyAndCreateError(request, response, data);
+    }
 
-    return { data: data as T, request, response };
+    return data as T;
   }
 
   public get<T extends RestResponse>(args: RestRequestArgs, init?: RestRequestInit): Promise<T> {
-    return this.#request<T>(args, init).then(({ data }) => data);
+    return this.#request<T>(args, init);
   }
 
   public delete<T extends RestResponse>(args: RestRequestArgs, init?: RestRequestInit): Promise<T> {
-    return this.#request<T>(args, { ...init, method: 'DELETE' }).then(({ data }) => data);
+    return this.#request<T>(args, { ...init, method: 'DELETE' });
   }
 
   public put<T extends RestResponse>(args: RestRequestArgs, init?: RestRequestInit): Promise<T> {
-    return this.#request<T>(args, { ...init, method: 'PUT' }).then(({ data }) => data);
+    return this.#request<T>(args, { ...init, method: 'PUT' });
   }
 
   public post<T extends RestResponse>(args: RestRequestArgs, init?: RestRequestInit): Promise<T> {
-    return this.#request<T>(args, { ...init, method: 'POST' }).then(({ data }) => data);
+    return this.#request<T>(args, { ...init, method: 'POST' });
   }
 
   public async getPaginated<T extends { totalCount?: number | string } & RestResponse>(
@@ -126,7 +138,7 @@ export class DoorayClient {
   ): Promise<PaginatedResponse<T>> {
     const { page = DEFAULT_PAGE, size = DEFAULT_SIZE, ...rest } = args.params ?? {};
 
-    const { data } = await this.#request<T>({ ...args, params: { ...rest, page, size } }, init);
+    const data = await this.#request<T>({ ...args, params: { ...rest, page, size } }, init);
 
     // Reservation list endpoints omit `totalCount` when the result is empty.
     const totalElements = Number(data.totalCount ?? 0);
@@ -185,7 +197,9 @@ export class DoorayClient {
     const error = new RestResponseError(request, response, data);
     try {
       await this.#onError?.(error);
-    } catch {}
+    } catch {
+      //
+    }
     return error;
   }
 }
@@ -198,11 +212,16 @@ async function resolveErrorRestResponse(response: Response): Promise<RestRespons
   if (response.headers.get(CONTENT_TYPE_HEADER)?.includes(JSON_MIME_TYPE)) {
     try {
       const data: unknown = await response.clone().json();
-      if (isRestResponse(data)) return data;
+      if (isRestResponse(data)) {
+        return data;
+      }
       // Some endpoints send an error header that carries only `resultMessage`.
-      if (isObjectLike(data) && isObjectLike(data.header) && typeof data.header.resultMessage === 'string')
+      if (isObjectLike(data) && isObjectLike(data.header) && typeof data.header.resultMessage === 'string') {
         return makeHttpErrorRestResponse(response, data.header.resultMessage);
-    } catch {}
+      }
+    } catch {
+      //
+    }
   }
 
   return makeHttpErrorRestResponse(response);

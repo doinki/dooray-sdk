@@ -35,6 +35,7 @@ export function makeHttpErrorRestResponse(response: Response, message?: string):
 }
 
 export class RestResponseError<T extends RestResponse = RestResponse> extends Error {
+  // eslint-disable-next-line unicorn/custom-error-definition
   public name = REST_RESPONSE_ERROR_NAME;
 
   public readonly [Symbol.toStringTag] = REST_RESPONSE_ERROR_NAME;
@@ -74,10 +75,14 @@ export function isRestResponseError<T extends RestResponse = RestResponse>(
   value: unknown,
   code?: number | readonly number[],
 ): value is RestResponseError<T> {
-  if (!isRestResponseErrorInstance<T>(value)) return false;
-  if (code === undefined) return true;
+  if (!isRestResponseErrorInstance<T>(value)) {
+    return false;
+  }
+  if (code === undefined) {
+    return true;
+  }
 
-  const resultCode = value.data.header.resultCode;
+  const { resultCode } = value.data.header;
 
   return Array.isArray(code) ? code.includes(resultCode) : code === resultCode;
 }

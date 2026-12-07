@@ -85,7 +85,9 @@ function lazyApi<T extends Record<string, () => unknown>>(factories: T): LazyApi
       configurable: true,
       enumerable: true,
       get() {
-        if (!cache.has(key)) cache.set(key, factory());
+        if (!cache.has(key)) {
+          cache.set(key, factory());
+        }
         return cache.get(key);
       },
     });

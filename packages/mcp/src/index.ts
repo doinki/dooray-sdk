@@ -54,13 +54,9 @@ registerWikiTools(server, api);
 registerCalendarTools(server, api);
 registerStreamTools(server, api);
 
-async function main() {
-  const transport = new StdioServerTransport();
-
-  await server.connect(transport);
-}
-
-main().catch((error) => {
+try {
+  await server.connect(new StdioServerTransport());
+} catch (error) {
   console.error(error);
   process.exit(1);
-});
+}

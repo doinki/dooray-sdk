@@ -2,7 +2,9 @@ export async function fetchAllPages<
   T extends { paging: { hasNext: boolean; page: number; size: number }; result: readonly unknown[] },
 >(fetcher: (page: number) => Promise<T>): Promise<T> {
   const first = await fetcher(0);
-  if (!first.paging.hasNext) return first;
+  if (!first.paging.hasNext) {
+    return first;
+  }
 
   const bucket = [first.result];
 
@@ -15,5 +17,5 @@ export async function fetchAllPages<
 
   const result = bucket.flat();
 
-  return { ...response, paging: { ...response.paging, hasNext: false, page: 0, size: result.length }, result } as T;
+  return { ...response, paging: { ...response.paging, hasNext: false, page: 0, size: result.length }, result };
 }

@@ -26,26 +26,36 @@ const ROUTES: Route[] = [
 
 export function parseUrlRef(url: URL): UrlRef {
   const route = ROUTES.find((r) => url.pathname.startsWith(r.prefix));
-  if (!route) throw new RefError(url.href);
+  if (!route) {
+    throw new RefError(url.href);
+  }
 
   const rest = url.pathname.slice(route.prefix.length).split('/').filter(Boolean);
 
   if (!route.ambiguous) {
     const id = rest.find((s) => DOORAY_ID_PATTERN.test(s));
-    if (!id) throw new RefError(url.href);
+    if (!id) {
+      throw new RefError(url.href);
+    }
     return { id, type: route.type };
   }
 
   const [first, ...tail] = rest;
-  if (!first) throw new RefError(url.href);
+  if (!first) {
+    throw new RefError(url.href);
+  }
 
   if (DOORAY_ID_PATTERN.test(first)) {
     const second = tail.find((s) => DOORAY_ID_PATTERN.test(s));
-    if (second) return { id: second, projectId: first, type: route.type };
+    if (second) {
+      return { id: second, projectId: first, type: route.type };
+    }
     return { projectId: first, type: route.type };
   }
 
   const id = tail.find((s) => DOORAY_ID_PATTERN.test(s));
-  if (!id) throw new RefError(url.href);
+  if (!id) {
+    throw new RefError(url.href);
+  }
   return { id, type: route.type };
 }

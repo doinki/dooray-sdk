@@ -33,9 +33,9 @@ const REST_STATUS_MAP: Record<number, { code: SurfaceErrorCode; hint: string; pr
 };
 
 export function fromRestResponseError(error: RestResponseError): SurfaceError {
-  const status = error.response.status;
-  const resultCode = error.data.header.resultCode;
-  const resultMessage = error.data.header.resultMessage;
+  const { status } = error.response;
+  const { resultCode } = error.data.header;
+  const { resultMessage } = error.data.header;
   const detail = resultMessage ? ` - ${resultMessage}` : '';
 
   if (resultCode === CONTRACT_VIOLATION_RESULT_CODE) {
@@ -106,10 +106,18 @@ function readRateLimitHeaders(headers: Headers): RateLimitInfo {
 function formatRateLimitSuffix(info: RateLimitInfo): string {
   const parts: string[] = [];
 
-  if (info.remaining != null) parts.push(`remaining ${info.remaining}`);
-  if (info.requestedTokens != null) parts.push(`requested ${info.requestedTokens}`);
-  if (info.burstCapacity != null) parts.push(`burst ${info.burstCapacity}`);
-  if (info.replenishRateRps != null) parts.push(`replenish ${info.replenishRateRps}/s`);
+  if (info.remaining != null) {
+    parts.push(`remaining ${info.remaining}`);
+  }
+  if (info.requestedTokens != null) {
+    parts.push(`requested ${info.requestedTokens}`);
+  }
+  if (info.burstCapacity != null) {
+    parts.push(`burst ${info.burstCapacity}`);
+  }
+  if (info.replenishRateRps != null) {
+    parts.push(`replenish ${info.replenishRateRps}/s`);
+  }
 
   return parts.length === 0 ? '' : ` [${parts.join(', ')}]`;
 }
@@ -127,7 +135,9 @@ function formatRateLimitHint(info: RateLimitInfo): string {
 }
 
 function numberOrUndefined(value: null | string): number | undefined {
-  if (value == null) return;
+  if (value == null) {
+    return;
+  }
 
   const parsed = Number(value);
 

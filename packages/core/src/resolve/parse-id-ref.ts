@@ -7,9 +7,13 @@ export function parseIdRef(ref: string): IdRef {
   const trimmed = ref.trim();
 
   const pair = DOORAY_ID_PAIR_PATTERN.exec(trimmed);
-  if (pair) return { id: pair[2], kind: 'numeric-pair', projectId: pair[1] };
+  if (pair) {
+    return { id: pair[2], kind: 'numeric-pair', projectId: pair[1] };
+  }
 
-  if (DOORAY_ID_PATTERN.test(trimmed)) return { id: trimmed, kind: 'numeric' };
+  if (DOORAY_ID_PATTERN.test(trimmed)) {
+    return { id: trimmed, kind: 'numeric' };
+  }
 
   throw new RefError(ref);
 }

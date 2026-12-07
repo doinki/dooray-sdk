@@ -10,8 +10,9 @@ export async function buildCreateUsers(
 ): Promise<{ cc: TaskUserInput[] | undefined; to: TaskUserInput[] }> {
   const resolveMemberId = createMemberIdResolver(api);
 
-  const to = await Promise.all((args.assignees?.length ? args.assignees : ['@me']).map(resolveMemberId));
-  const cc = args.cc?.length ? await Promise.all(args.cc.map(resolveMemberId)) : undefined;
+  const assignees = args.assignees?.length ? args.assignees : ['@me'];
+  const to = await Promise.all(assignees.map((value) => resolveMemberId(value)));
+  const cc = args.cc?.length ? await Promise.all(args.cc.map((value) => resolveMemberId(value))) : undefined;
 
-  return { cc: cc?.map(toMemberRef), to: to.map(toMemberRef) };
+  return { cc: cc?.map((id) => toMemberRef(id)), to: to.map((id) => toMemberRef(id)) };
 }

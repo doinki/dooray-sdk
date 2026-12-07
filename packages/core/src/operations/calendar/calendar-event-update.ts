@@ -42,9 +42,15 @@ export async function runCalendarEventUpdate({ api, args }: CalendarEventUpdateC
     ...(await buildUsers(api, args, current)),
   };
 
-  if (args.title !== undefined) body.subject = args.title;
-  if (args.location !== undefined) body.location = args.location;
-  if (args.body !== undefined) body.body = { content: args.body, mimeType: CALENDAR_EVENT_BODY_MIME_TYPE };
+  if (args.title !== undefined) {
+    body.subject = args.title;
+  }
+  if (args.location !== undefined) {
+    body.location = args.location;
+  }
+  if (args.body !== undefined) {
+    body.body = { content: args.body, mimeType: CALENDAR_EVENT_BODY_MIME_TYPE };
+  }
 
   await api.calendarEvent.update({ body, path });
 
@@ -55,7 +61,9 @@ function buildTime(
   args: CalendarEventUpdateArgs,
   current: CalendarEvent,
 ): Pick<CalendarEventUpdateBody, 'endedAt' | 'startedAt' | 'wholeDayFlag'> {
-  if (args.startDate === undefined && args.endDate === undefined && args.wholeDayFlag === undefined) return {};
+  if (args.startDate === undefined && args.endDate === undefined && args.wholeDayFlag === undefined) {
+    return {};
+  }
 
   if (current.recurrenceType !== 'none') {
     throw new DoorayError({
@@ -100,7 +108,9 @@ async function buildUsers(
   args: CalendarEventUpdateArgs,
   current: CalendarEvent,
 ): Promise<Pick<CalendarEventUpdateBody, 'users'>> {
-  if (args.attendees === undefined && args.cc === undefined) return {};
+  if (args.attendees === undefined && args.cc === undefined) {
+    return {};
+  }
 
   const given = await buildCalendarEventUsers(api, args);
 
@@ -110,8 +120,9 @@ async function buildUsers(
 
 function keepUsers(users: NonNullable<CalendarEvent['users']>['to'] = []): CalendarEventUser[] {
   return users.map((user) => {
-    if (user.type === 'emailUser')
+    if (user.type === 'emailUser') {
       return { emailUser: { emailAddress: user.emailUser.emailAddress, name: user.emailUser.name }, type: 'emailUser' };
+    }
 
     return { member: { organizationMemberId: user.member.organizationMemberId }, type: 'member' };
   });

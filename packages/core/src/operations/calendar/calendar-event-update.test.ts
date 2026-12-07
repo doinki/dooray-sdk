@@ -1,6 +1,5 @@
 import type { DoorayApi } from '@dooray-sdk/client';
 import type { CalendarEvent } from '@dooray-sdk/client/calendar';
-import { expect, test, vi } from 'vitest';
 
 import type { CalendarEventUpdateArgs } from './calendar-event-update';
 import { runCalendarEventUpdate } from './calendar-event-update';
@@ -158,7 +157,7 @@ test('rejects dates for a timed event', async () => {
   );
 });
 
-test.each(['to', 'cc'] as const)(
+test.for(['to', 'cc'] as const)(
   "rejects an edit through an invitee's copy (%s) without updating it",
   async (userType) => {
     const { api, update } = fakeApi({ ...timedEvent, me: meAs(userType) });

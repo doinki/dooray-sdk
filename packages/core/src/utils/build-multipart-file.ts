@@ -11,7 +11,11 @@ export async function buildMultipartFile(
   const blob = await openAsBlob(filePath, { type: contentType ?? guessContentType(filePath) });
   const form = new FormData();
 
-  if (prependFields) for (const [name, value] of Object.entries(prependFields)) form.append(name, value);
+  if (prependFields) {
+    for (const [name, value] of Object.entries(prependFields)) {
+      form.append(name, value);
+    }
+  }
 
   form.append('file', blob, basename(filePath));
 

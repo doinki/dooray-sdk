@@ -1,7 +1,9 @@
 import { isObjectLike } from './is-object-like';
 
 export function isPlainObject(value: unknown): value is object {
-  if (!isObjectLike(value)) return false;
+  if (!isObjectLike(value)) {
+    return false;
+  }
 
   const prototype = Object.getPrototypeOf(value);
   return (

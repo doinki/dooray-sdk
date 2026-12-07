@@ -1,5 +1,4 @@
 import type { DoorayApi } from '@dooray-sdk/client';
-import { expect, test, vi } from 'vitest';
 
 import { runCalendarEventCreate } from './calendar-event-create';
 

@@ -27,7 +27,9 @@ export function toSurfaceError(error: unknown): SurfaceError {
     };
   }
 
-  if (isRestResponseError(error)) return fromRestResponseError(error);
+  if (isRestResponseError(error)) {
+    return fromRestResponseError(error);
+  }
 
   if (isNetworkError(error)) {
     return {

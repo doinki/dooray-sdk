@@ -27,20 +27,29 @@ function flattenCategoriesAsTree(categories: ProjectCategory[]) {
 
   for (const c of categories) {
     const siblings = childrenByParent.get(c.parentProjectCategoryId);
-    if (siblings) siblings.push(c);
-    else childrenByParent.set(c.parentProjectCategoryId, [c]);
+    if (siblings) {
+      siblings.push(c);
+    } else {
+      childrenByParent.set(c.parentProjectCategoryId, [c]);
+    }
   }
 
-  for (const siblings of childrenByParent.values()) siblings.sort(byOrderThenName);
+  for (const siblings of childrenByParent.values()) {
+    siblings.sort(byOrderThenName);
+  }
 
   const result: ProjectCategoryNode[] = [];
   const visited = new Set<string>();
 
   function walk(parentId: null | string, depth: number): void {
     const children = childrenByParent.get(parentId);
-    if (!children) return;
+    if (!children) {
+      return;
+    }
     for (const child of children) {
-      if (visited.has(child.id)) continue;
+      if (visited.has(child.id)) {
+        continue;
+      }
       visited.add(child.id);
       result.push({ category: child, depth });
       walk(child.id, depth + 1);
@@ -51,7 +60,9 @@ function flattenCategoriesAsTree(categories: ProjectCategory[]) {
 
   if (result.length !== categories.length) {
     const orphans = categories.filter((c) => !visited.has(c.id)).toSorted(byOrderThenName);
-    for (const c of orphans) result.push({ category: c, depth: 0 });
+    for (const c of orphans) {
+      result.push({ category: c, depth: 0 });
+    }
   }
 
   return { data: result };

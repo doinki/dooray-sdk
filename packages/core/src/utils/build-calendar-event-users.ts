@@ -21,9 +21,11 @@ async function toMemberUsers(
   values: string[] | undefined,
   resolveMemberId: (value: string) => Promise<string>,
 ): Promise<CalendarEventUser[] | undefined> {
-  if (!values) return;
+  if (!values) {
+    return;
+  }
 
-  const ids = await Promise.all(values.map(resolveMemberId));
+  const ids = await Promise.all(values.map((value) => resolveMemberId(value)));
 
   return ids.map((organizationMemberId) => ({ member: { organizationMemberId }, type: 'member' }));
 }

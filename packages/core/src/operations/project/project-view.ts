@@ -57,8 +57,8 @@ export async function runProjectView(context: ProjectViewContext) {
     api.projectCategory.list(),
   ]);
 
-  const sortedStatuses = statuses.toSorted((a, b) => a.order - b.order).map(toStatusRow);
-  const milestoneRows = milestones.map(toMilestoneRow);
+  const sortedStatuses = statuses.toSorted((a, b) => a.order - b.order).map((status) => toStatusRow(status));
+  const milestoneRows = milestones.map((milestone) => toMilestoneRow(milestone));
 
   return {
     categoryPath: buildCategoryPath(project.projectCategoryId, categories),
@@ -67,12 +67,14 @@ export async function runProjectView(context: ProjectViewContext) {
     openMilestones: milestoneRows.filter((m) => m.state === 'open'),
     project,
     statuses: sortedStatuses,
-    tags: tags.map(toTagRow),
+    tags: tags.map((tag) => toTagRow(tag)),
   };
 }
 
 function buildCategoryPath(categoryId: null | string | undefined, categories: ProjectCategory[]): null | string {
-  if (!categoryId) return null;
+  if (!categoryId) {
+    return null;
+  }
 
   const byId = new Map(categories.map((c) => [c.id, c]));
   const path: string[] = [];
@@ -80,7 +82,9 @@ function buildCategoryPath(categoryId: null | string | undefined, categories: Pr
 
   let current = byId.get(categoryId);
   while (current) {
-    if (seen.has(current.id)) break;
+    if (seen.has(current.id)) {
+      break;
+    }
     seen.add(current.id);
     path.unshift(current.name);
     current = current.parentProjectCategoryId ? byId.get(current.parentProjectCategoryId) : undefined;

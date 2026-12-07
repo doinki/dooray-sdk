@@ -5,6 +5,8 @@
     "source.format.oxc": "always",
     "source.fixAll.oxc": "always"
   },
+  "eslint.enable": false,
+  "prettier.enable": false,
   "js/ts.tsdk.path": "node_modules/typescript/lib",
   "typescript.tsdk": "node_modules/typescript/lib"
 }

@@ -1,5 +1,3 @@
-import { expect, test } from 'vitest';
-
 import { parseJson } from './parse-json';
 
 test('keeps integers beyond the safe range as strings and leaves everything else alone', () => {
@@ -11,7 +9,7 @@ test('keeps integers beyond the safe range as strings and leaves everything else
     ids: ['4006824347670772680', 1],
     max: 9_007_199_254_740_991,
     neg: '-4006824347670772680',
-    ratio: 1.234_567_890_123_456_7,
+    ratio: 1.2345678901234567,
     seq: 12,
     text: 'id: 4006824347670772680, "n":4006824347670772680',
   });

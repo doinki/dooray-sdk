@@ -10,7 +10,9 @@ export interface ResolvedWikiId {
 
 export function resolveWikiId({ id, ref }: { id?: string; ref?: string }): ResolvedWikiId {
   const explicitId = id?.trim();
-  if (explicitId) return { id: explicitId };
+  if (explicitId) {
+    return { id: explicitId };
+  }
 
   const trimmed = ref?.trim();
   if (!trimmed) {

@@ -31,7 +31,9 @@ export function computeHasNext({
   size: number;
   totalElements: number;
 }): boolean {
-  if (size <= 0) return false;
+  if (size <= 0) {
+    return false;
+  }
 
   return (page + 1) * size < totalElements;
 }

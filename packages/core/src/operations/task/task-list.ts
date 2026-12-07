@@ -87,12 +87,19 @@ async function buildTaskListArgs(args: TaskListArgs, api: DoorayApi): Promise<Sd
     updatedAt: updated,
   };
 
-  if (author?.length) params.fromMemberIds = await Promise.all(author.map(resolveMemberId));
-  if (assignee?.length) {
-    if (assignee.includes('none')) params.toMemberSize = 0;
-    else params.toMemberIds = await Promise.all(assignee.map(resolveMemberId));
+  if (author?.length) {
+    params.fromMemberIds = await Promise.all(author.map((value) => resolveMemberId(value)));
   }
-  if (cc?.length) params.ccMemberIds = await Promise.all(cc.map(resolveMemberId));
+  if (assignee?.length) {
+    if (assignee.includes('none')) {
+      params.toMemberSize = 0;
+    } else {
+      params.toMemberIds = await Promise.all(assignee.map((value) => resolveMemberId(value)));
+    }
+  }
+  if (cc?.length) {
+    params.ccMemberIds = await Promise.all(cc.map((value) => resolveMemberId(value)));
+  }
 
   return params;
 }

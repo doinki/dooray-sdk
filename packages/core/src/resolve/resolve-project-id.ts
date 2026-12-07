@@ -33,7 +33,9 @@ function resolveProjectIdFromNumeric(ref: string) {
 function resolveProjectIdFromUrl({ api, ref, url }: { api: DoorayApi; ref: string; url: URL }) {
   const data = parseUrlRef(url);
 
-  if (data.projectId) return Promise.resolve(data.projectId);
+  if (data.projectId) {
+    return Promise.resolve(data.projectId);
+  }
   if (!data.id) {
     throw new RefError(
       ref,
@@ -45,8 +47,12 @@ function resolveProjectIdFromUrl({ api, ref, url }: { api: DoorayApi; ref: strin
 }
 
 function resolveProjectIdFromUrlId(params: { api: DoorayApi; id: string; ref: string; type: UrlRefType }) {
-  if (params.type === 'task') return resolveProjectIdFromTaskId(params);
-  if (params.type === 'drive') return resolveProjectIdFromDriveFileId(params);
+  if (params.type === 'task') {
+    return resolveProjectIdFromTaskId(params);
+  }
+  if (params.type === 'drive') {
+    return resolveProjectIdFromDriveFileId(params);
+  }
   return resolveProjectIdFromWikiPageId(params);
 }
 
@@ -68,8 +74,12 @@ async function resolveProjectIdFromWikiPageId({ api, id, ref }: { api: DoorayApi
     // oxlint-disable-next-line no-await-in-loop
     const wikis = await api.wiki.list({ params: { page: pageIndex, size: MAX_SIZE } });
     const match = wikis.result.find((w) => w.id === wikiId);
-    if (match) return match.project.id;
-    if (!wikis.paging.hasNext) break;
+    if (match) {
+      return match.project.id;
+    }
+    if (!wikis.paging.hasNext) {
+      break;
+    }
   }
 
   throw new RefError(
