@@ -207,6 +207,8 @@ export interface TaskSummary {
   closed: boolean;
   createdAt: string;
   dueDate?: null | string;
+  // `false` (no due date) appears only on older tasks. Request bodies leave the field out: the docs mark it for removal,
+  // and the live API saves `true` even when a create or update sends `false`.
   dueDateFlag?: boolean;
   // Closing the task overwrites it with the completion time.
   endedAt?: string;
@@ -279,6 +281,8 @@ export interface Task {
   closed: boolean;
   createdAt: string;
   dueDate?: null | string;
+  // `false` (no due date) appears only on older tasks. Request bodies leave the field out: the docs mark it for removal,
+  // and the live API saves `true` even when a create or update sends `false`.
   dueDateFlag?: boolean;
   // Closing the task overwrites it with the completion time.
   endedAt?: string;
@@ -422,7 +426,6 @@ export interface TaskCreateBody {
   // Documented as required, but the live API creates the task with an empty Markdown body without it.
   body?: TaskBody;
   dueDate?: null | string;
-  dueDateFlag?: boolean;
   endedAt?: null | string;
   milestoneId?: string;
   parentPostId?: string;
@@ -440,7 +443,6 @@ export interface TaskCreateResponse extends RestResponse {
 export interface TaskUpdateBody {
   body?: TaskBody;
   dueDate?: null | string;
-  dueDateFlag?: boolean;
   endedAt?: null | string;
   estimatedDays?: null | number;
   milestoneId?: null | string;
@@ -487,7 +489,6 @@ export interface TaskMoveBody {
 export interface TaskDraftCreateBody {
   body?: TaskBody;
   dueDate?: null | string;
-  dueDateFlag?: boolean;
   milestoneId?: string;
   priority?: TaskPriority;
   projectId: string;
