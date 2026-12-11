@@ -14,7 +14,10 @@ import { projectScopeShape } from '../../shared/scope';
 const inputSchema = {
   page: pageSchema,
   ref: projectScopeShape.ref,
-  roles: z.array(z.enum(ASSIGNABLE_ROLES)).optional().describe('Filter by role. Omit to include all roles.'),
+  roles: z
+    .array(z.enum(ASSIGNABLE_ROLES))
+    .optional()
+    .describe('Include members with any of the specified project roles. Omit to include all roles.'),
   size: sizeSchema,
 } satisfies Record<keyof ProjectScopedArgs<ProjectMemberListArgs>, z.ZodType>;
 
@@ -24,7 +27,7 @@ export function registerProjectMemberList(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "List a project's members. Each entry has only a member id (`organizationMemberId`) and project role, no name; pass the id to member_view for the profile. For member groups use project_member_group_list.",
+        "List project members with their organization member IDs and project roles. Use `organizationMemberId` with member_view to look up a member's profile.",
       inputSchema,
       title: 'List project members',
     },

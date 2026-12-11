@@ -18,7 +18,7 @@ export function registerWikiDelete(server: McpServer, api: DoorayApi): void {
     'wiki_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete a wiki page. Its child pages are kept and move up under its parent. Irreversible.',
+      description: "Delete a wiki page and move its direct children to the deleted page's parent.",
       inputSchema,
       title: 'Delete wiki page',
     },

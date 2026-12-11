@@ -16,39 +16,41 @@ const inputSchema = {
     .array(z.string())
     .optional()
     .describe(
-      'Member IDs from member_search or project_member_list, or `@me`. Replaces `users.to` in task_view, removing any `group` or `emailUser` entries.',
+      'Assignee member IDs from member_search, or `@me`. Replaces `users.to`, including any group or email recipients.',
     ),
-  body: z.string().optional().describe(`New task body in the selected format. ${BODY_SYNTAX_HINT}`),
+  body: z.string().optional().describe(`Replacement body. Use \`mimeType\` to change its format. ${BODY_SYNTAX_HINT}`),
   cc: z
     .array(z.string())
     .optional()
-    .describe('CC member IDs or `@me`. Replaces `users.cc` in task_view, removing any `group` or `emailUser` entries.'),
+    .describe(
+      'CC member IDs from member_search, or `@me`. Replaces `users.cc`, including any group or email recipients.',
+    ),
   dueDate: z
     .string()
     .nullable()
     .optional()
     .describe(
-      'ISO 8601 due date and time with a timezone offset (e.g. `2026-06-20T18:00:00+09:00`). Pass null to clear it.',
+      'ISO 8601 due date and time with a UTC offset, such as `2026-06-20T18:00:00+09:00`. Pass `null` to clear it.',
     ),
   milestoneId: z.string().optional().describe('Milestone ID from project_milestone_list.'),
   mimeType: z
     .enum(BODY_MIME_TYPES)
     .optional()
     .describe(
-      'Omit to keep the existing body format, which may be HTML or plain text. To render Markdown, pass `text/x-markdown` with `body`.',
+      'Body format. Defaults to the current format, which can be HTML or plain text. Use `text/x-markdown` for Markdown.',
     ),
   priority: z.enum(TASK_PRIORITIES).optional().describe('New task priority.'),
   ref: taskScopeShape.ref,
   tagIds: z
     .array(z.string())
     .optional()
-    .describe('Replacement list of tag IDs from project_tag_list. Include any tags required by the project.'),
+    .describe('Replacement tag IDs from project_tag_list. Include at least one tag from each mandatory tag group.'),
   title: z.string().optional().describe('New task title.'),
   version: z
     .number()
     .optional()
     .describe(
-      'Must match the current task version. No tool returns this value. Omitting it skips the version check, so concurrent edits can be overwritten.',
+      'Expected task version. A mismatch rejects the update with HTTP 400. Task reads omit the version, so supply it only if known.',
     ),
 } satisfies Record<keyof TaskScopedArgs<TaskUpdateArgs>, z.ZodType>;
 
@@ -58,7 +60,7 @@ export function registerTaskUpdate(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        "Edit a task's title, body, recipients, due date, priority, milestone, or tags. Omitted fields keep the values read at the start of the update. Each supplied list replaces the entire list. Use task_set_status to change status, task_move to change project, or task_set_parent to change parent.",
+        "Update a task's title, body, recipients, due date, priority, milestone, or tags. Each supplied list replaces the entire list. The tool writes back the values it read for omitted fields, so concurrent edits can be overwritten.",
       inputSchema,
       title: 'Update task',
     },

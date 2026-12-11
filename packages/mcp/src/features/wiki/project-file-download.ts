@@ -7,20 +7,20 @@ import z from 'zod';
 
 import { runTool } from '../../shared/result';
 import type { ProjectScopedArgs } from '../../shared/scope';
-import { projectScopeShape } from '../../shared/scope';
+import { wikiIdRef } from '../../shared/scope';
 
 const inputSchema = {
   attachFileId: z
     .string()
     .describe(
-      "The file's `attachFileId`; from wiki_view (entries in `files` and `images`), wiki_file_upload, or wiki_project_file_upload.",
+      'Use `attachFileId` from wiki_file_upload, wiki_project_file_upload, or a `files` or `images` entry in wiki_view.',
     ),
   outputPath: z
     .string()
     .describe(
-      "Absolute path on the server host, including the filename (e.g. `/tmp/spec.pdf`); the directory must already exist, and any existing file is overwritten. The file's original name is not applied automatically.",
+      'Destination path on the server host, including the filename (such as `/tmp/report.pdf`). The directory must exist. The download overwrites an existing file.',
     ),
-  ref: projectScopeShape.ref,
+  ref: wikiIdRef,
 } satisfies Record<keyof ProjectScopedArgs<WikiProjectFileDownloadArgs>, z.ZodType>;
 
 export function registerWikiProjectFileDownload(server: McpServer, api: DoorayApi): void {
@@ -29,9 +29,9 @@ export function registerWikiProjectFileDownload(server: McpServer, api: DoorayAp
     {
       annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
       description:
-        "Download a wiki file by its `attachFileId` to outputPath on the server host. To download by a page's attachment file id instead, use wiki_file_download.",
+        'Download a wiki file to the MCP server by its `attachFileId`. To download by page attachment ID, use wiki_file_download.',
       inputSchema,
-      title: 'Download wiki file',
+      title: 'Download wiki file by attachment ID',
     },
     (args) =>
       runTool(async () => {

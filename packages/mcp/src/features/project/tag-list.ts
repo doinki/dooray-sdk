@@ -22,9 +22,9 @@ export function registerProjectTagList(server: McpServer, api: DoorayApi): void 
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "List a project's tags. A grouped tag includes its `tagGroup` — id, name, and the constraints `mandatory` (a task must have at least one tag from the group) and `selectOne` (at most one).",
+        "List the project's task tags and their colors. For grouped tags, `tagGroup` includes the group ID, name, and selection rules. `mandatory` requires at least one tag from the group and `selectOne` allows at most one.",
       inputSchema,
-      title: 'List tags',
+      title: 'List project tags',
     },
     (args) =>
       runTool(async () => {

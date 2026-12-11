@@ -10,8 +10,8 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Status id to delete; from project_status_list.'),
-  moveTo: z.string().describe("Status id that receives the deleted status's tasks; from project_status_list."),
+  id: z.string().describe('ID of the status to delete, from project_status_list.'),
+  moveTo: z.string().describe('ID of the replacement status in the same project, from project_status_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<StatusDeleteArgs>, z.ZodType>;
 
@@ -20,9 +20,9 @@ export function registerProjectStatusDelete(server: McpServer, api: DoorayApi): 
     'project_status_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete a task status from a project; its tasks move to the status given in moveTo. Irreversible.',
+      description: 'Permanently delete a status from the project and assign its tasks to the replacement status.',
       inputSchema,
-      title: 'Delete status',
+      title: 'Delete project task status',
     },
     (args) =>
       runTool(async () => {

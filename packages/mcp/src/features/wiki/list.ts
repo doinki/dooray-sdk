@@ -7,11 +7,11 @@ import z from 'zod';
 
 import { runTool } from '../../shared/result';
 import type { ProjectScopedArgs } from '../../shared/scope';
-import { projectScopeShape } from '../../shared/scope';
+import { wikiIdRef } from '../../shared/scope';
 
 const inputSchema = {
-  parentId: z.string().optional().describe('Parent page id; from wiki_list. Omit for the top level.'),
-  ref: projectScopeShape.ref,
+  parentId: z.string().optional().describe('Parent page ID from wiki_list. Omit to list top-level pages.'),
+  ref: wikiIdRef,
 } satisfies Record<keyof ProjectScopedArgs<WikiListArgs>, z.ZodType>;
 
 export function registerWikiList(server: McpServer, api: DoorayApi): void {
@@ -19,8 +19,7 @@ export function registerWikiList(server: McpServer, api: DoorayApi): void {
     'wiki_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description:
-        "List a wiki's pages one level deep; pass parentId for a page's children, or omit it for the top level. Bodies are omitted; fetch one via wiki_view.",
+      description: 'List page summaries at one level of a wiki. Use wiki_view to read a page body.',
       inputSchema,
       title: 'List wiki pages',
     },

@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Inbound email address id; from project_email_create.'),
+  id: z.string().describe('Address ID returned by project_email_create.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<EmailViewArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerProjectEmailView(server: McpServer, api: DoorayApi): voi
     'project_email_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'View one inbound email address of a project.',
+      description: 'Get the inbound email address and display name registered under the given address ID.',
       inputSchema,
-      title: 'View project inbound email address',
+      title: 'View project email address',
     },
     (args) =>
       runTool(async () => {

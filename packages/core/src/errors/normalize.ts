@@ -22,7 +22,7 @@ export function toSurfaceError(error: unknown): SurfaceError {
       code: 'validation',
       hint:
         error.hint ??
-        'Pass ref as a 19-digit id, a `<projectId>/<id>` pair, or a Dooray URL of the kind its description names; look up an unknown id with a list tool.',
+        'Use an ID or URL in the format described for `ref` or `refs`. Look up names with the corresponding list tool. For a task title or number, use task_search.',
       message: error.message,
     };
   }

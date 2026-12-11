@@ -14,14 +14,14 @@ const inputSchema = {
     .array(z.string())
     .optional()
     .describe(
-      'Replacement attendee list of member IDs or `@me`. This removes existing `emailUser` entries. Dooray skips unknown IDs.',
+      'Replacement attendee list. Use member IDs from member_search or `@me`. Pass an empty list to clear attendees.',
     ),
-  body: z.string().optional().describe('New event body as HTML.'),
+  body: z.string().optional().describe('New event description in HTML.'),
   cc: z
     .array(z.string())
     .optional()
     .describe(
-      'Replacement CC list of member IDs or `@me`. This removes existing `emailUser` entries. Dooray skips unknown IDs.',
+      'Replacement CC list. Use member IDs from member_search or `@me`. Pass an empty list to clear CC recipients.',
     ),
   endDate: z
     .string()
@@ -30,7 +30,7 @@ const inputSchema = {
   id: z
     .string()
     .describe(
-      "Event ID from the organizer's calendar_event_list entry (`me.userType` = `from`). Pass that entry's `calendar.id` as `ref`.",
+      "Event ID from the organizer's calendar_event_list entry. Look for `me.userType` set to `from` and pass the matching `calendar.id` as `ref`.",
     ),
   location: z.string().optional().describe('New location. Pass an empty string to clear it.'),
   ref: calendarScopeShape.ref,
@@ -42,14 +42,14 @@ const inputSchema = {
     .string()
     .optional()
     .describe(
-      'New start with a timezone offset. Use an ISO 8601 date-time for a timed event (e.g. `2026-12-10T10:00:00+09:00`) or a date for an all-day event (e.g. `2026-12-10+09:00`). To move the event and keep its duration, also shift `endDate`.',
+      'New start with a UTC offset. Use an ISO 8601 date-time for a timed event (`2026-12-10T10:00:00+09:00`) or a date for an all-day event (`2026-12-10+09:00`). To keep the duration when moving the event, also shift `endDate`.',
     ),
   title: z.string().optional().describe('New event title.'),
   wholeDayFlag: z
     .boolean()
     .optional()
     .describe(
-      'Use true for an all-day event or false for a timed event. To switch between them, pass both `startDate` and `endDate`.',
+      'Set to true for an all-day event or false for a timed event. Changing this value requires both `startDate` and `endDate`.',
     ),
 } satisfies Record<keyof CalendarScopedArgs<CalendarEventUpdateArgs>, z.ZodType>;
 
@@ -58,8 +58,10 @@ export function registerCalendarEventUpdate(server: McpServer, api: DoorayApi): 
     'calendar_event_update',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description:
-        "Edit the organizer's copy of an event. Omitted fields keep their current values. Each supplied attendee or CC list replaces that entire list. Edits to a recurring event apply to every occurrence. Time changes are supported only for nonrecurring events.",
+      description: [
+        "Update the organizer's copy of an event. Omitted fields keep their values. Edits to recurring events apply to the entire series. Only nonrecurring events support time changes.",
+        'Replacing the attendee or CC list removes existing `emailUser` entries from that list. Dooray silently ignores member IDs that do not exist.',
+      ].join('\n\n'),
       inputSchema,
       title: 'Update calendar event',
     },

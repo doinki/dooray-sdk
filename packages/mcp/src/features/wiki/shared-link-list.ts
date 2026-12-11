@@ -12,17 +12,11 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  all: z
-    .boolean()
-    .optional()
-    .describe('Fetch every page of results in one call; overrides page/size (default: false).'),
+  all: z.boolean().optional().describe('Return all results, ignoring `page` and `size`. Defaults to false.'),
   page: pageSchema,
   ref: wikiScopeShape.ref,
   size: sizeSchema,
-  state: z
-    .enum(WIKI_SHARED_LINK_STATES)
-    .optional()
-    .describe('Filter by state — `valid` for active links or `invalid` for expired ones (default: `valid`).'),
+  state: z.enum(WIKI_SHARED_LINK_STATES).optional().describe('Return `valid` links (default) or `invalid` links.'),
 } satisfies Record<keyof WikiScopedArgs<WikiSharedLinkListArgs>, z.ZodType>;
 
 export function registerWikiSharedLinkList(server: McpServer, api: DoorayApi): void {
@@ -30,9 +24,10 @@ export function registerWikiSharedLinkList(server: McpServer, api: DoorayApi): v
     'wiki_shared_link_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a wiki page's shared links.",
+      description:
+        'List shared links for one wiki page, including who can use each link and whether it includes descendant pages.',
       inputSchema,
-      title: 'List wiki shared links',
+      title: 'List shared links for a wiki page',
     },
     (args) =>
       runTool(() => {

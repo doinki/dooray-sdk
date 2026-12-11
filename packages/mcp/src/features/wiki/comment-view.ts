@@ -10,7 +10,7 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  commentId: z.string().describe('Comment id; from wiki_comment_list.'),
+  commentId: z.string().describe('ID of a comment on this page, from wiki_comment_list or wiki_comment_search.'),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiCommentViewArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerWikiCommentView(server: McpServer, api: DoorayApi): void
     'wiki_comment_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "View a wiki comment's full body and metadata.",
+      description: 'Get one wiki page comment with its Markdown body, author, and creation and modification times.',
       inputSchema,
-      title: 'View wiki comment',
+      title: 'View wiki page comment',
     },
     (args) =>
       runTool(() => {

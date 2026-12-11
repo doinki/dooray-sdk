@@ -134,7 +134,7 @@ test('rejects a time change on a recurring event without updating it', async () 
 
 test('rejects a wholeDayFlag change that comes with only one of the two dates', async () => {
   await expect(updateBody(timedEvent, { startDate: '2026-12-10+09:00', wholeDayFlag: true })).rejects.toThrow(
-    'Changing wholeDayFlag requires startDate and endDate.',
+    'Changing `wholeDayFlag` requires `startDate` and `endDate`.',
   );
 });
 
@@ -161,7 +161,7 @@ test('rejects a whole-day event that would end before the date it starts', async
 
 test('rejects dates for a timed event', async () => {
   await expect(updateBody(timedEvent, { endDate: '2026-12-11+09:00', startDate: '2026-12-10+09:00' })).rejects.toThrow(
-    'For a timed event, pass startDate and endDate as date-times with a timezone offset.',
+    'A timed event needs `startDate` and `endDate` as date-times with a timezone offset.',
   );
 });
 

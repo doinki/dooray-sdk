@@ -21,7 +21,8 @@ export function registerProjectMemberGroupList(server: McpServer, api: DoorayApi
     'project_member_group_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'List project member groups. Use project_member_group_view to see who belongs to a group.',
+      description:
+        'List member groups in the project, including their IDs and codes. Use project_member_group_view to see who belongs to a group.',
       inputSchema,
       title: 'List project member groups',
     },

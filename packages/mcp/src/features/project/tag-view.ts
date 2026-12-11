@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Tag id; from project_tag_list.'),
+  id: z.string().describe('Tag ID from project_tag_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<TagViewArgs>, z.ZodType>;
 
@@ -19,9 +19,10 @@ export function registerProjectTagView(server: McpServer, api: DoorayApi): void 
     'project_tag_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'Get a tag, including its color and any group constraints.',
+      description:
+        "Get a project tag's name, color, and group selection rules. For an ungrouped tag, `tagGroup` is `null`.",
       inputSchema,
-      title: 'View tag',
+      title: 'View project tag',
     },
     (args) =>
       runTool(async () => {

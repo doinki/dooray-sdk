@@ -14,16 +14,14 @@ const inputSchema = {
   contentType: z
     .string()
     .optional()
-    .describe('MIME type (default: inferred from the file extension, else application/octet-stream).'),
-  filePath: z
-    .string()
-    .describe("Absolute path of the file on the server host; the attachment keeps this file's base name."),
+    .describe('File MIME type. Omit to infer it from the extension, with `application/octet-stream` as the fallback.'),
+  filePath: z.string().describe('Path to the source file on the server host. The upload preserves the filename.'),
   ref: wikiScopeShape.ref,
   type: z
     .enum(WIKI_FILE_TYPES)
     .optional()
     .describe(
-      'File type — `general` for a regular attachment or `inline_image` for an image to embed in the page body (default: `general`).',
+      'Use `general` for a regular attachment (default) or `inline_image` for an image to embed in the page body.',
     ),
 } satisfies Record<keyof WikiScopedArgs<WikiFileUploadArgs>, z.ZodType>;
 
@@ -33,9 +31,9 @@ export function registerWikiFileUpload(server: McpServer, api: DoorayApi): void 
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
       description:
-        'Attach a file from the server host to an existing wiki page. To attach a file to a page that does not exist yet, use wiki_project_file_upload.',
+        'Attach a file from the MCP server to an existing wiki page. The response includes the page attachment ID (`id`) and the wiki attachment ID (`attachFileId`).',
       inputSchema,
-      title: 'Upload wiki page file',
+      title: 'Attach file to wiki page',
     },
     (args) =>
       runTool(() => {

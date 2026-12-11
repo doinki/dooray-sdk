@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { runTool } from '../../shared/result';
 
 const inputSchema = {
-  name: z.string().describe('Project name to check.'),
+  name: z.string().describe('Proposed project name.'),
 } satisfies Record<keyof ProjectCheckNameArgs, z.ZodType>;
 
 export function registerProjectCheckName(server: McpServer, api: DoorayApi): void {
@@ -16,9 +16,9 @@ export function registerProjectCheckName(server: McpServer, api: DoorayApi): voi
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'Check whether a project name can be used. Returns the name if it is available; otherwise fails with a `validation` error whose message names the cause: `USER_INVALID_PROJECT_CODE_DUPLICATE` if the name is taken or `USER_INVALID_PROJECT_CODE_SYNTAX` if it is invalid (e.g. disallowed characters).',
+        'Check whether a proposed project name is valid and available. Returns the name on success or a validation error for a duplicate or invalid name.',
       inputSchema,
-      title: 'Check project name',
+      title: 'Check project name availability',
     },
     (args) => runTool(() => runProjectCheckName({ api, args }).then((r) => r.data)),
   );

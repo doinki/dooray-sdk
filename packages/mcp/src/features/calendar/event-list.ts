@@ -14,12 +14,12 @@ const inputSchema = {
     .describe('Calendar IDs from calendar_list. Omit to include all accessible calendars, including subscriptions.'),
   timeMax: z.iso
     .datetime({ offset: true })
-    .describe(
-      'End of the range — an ISO 8601 date-time with timezone offset (e.g. `2026-12-15T00:00:00+09:00`); at most 50 days after timeMin.',
-    ),
+    .describe('Exclusive end of the range as an ISO 8601 date-time with a UTC offset, up to 50 days after `timeMin`.'),
   timeMin: z.iso
     .datetime({ offset: true })
-    .describe('Start of the range — an ISO 8601 date-time with timezone offset (e.g. `2026-12-01T00:00:00+09:00`).'),
+    .describe(
+      'Inclusive start of the range as an ISO 8601 date-time with a UTC offset, such as `2026-12-01T00:00:00+09:00`.',
+    ),
 } satisfies Record<keyof CalendarEventListArgs, z.ZodType>;
 
 export function registerCalendarEventList(server: McpServer, api: DoorayApi): void {
@@ -28,7 +28,7 @@ export function registerCalendarEventList(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'List events overlapping a range of up to 50 days. To search one calendar, pass its ID in `calendarIds`. Results are grouped by calendar and may be out of time order. Each recurring occurrence has its own ID. Use calendar_event_view for the body and attendees when available.',
+        'List events that overlap the requested time range. Results are grouped by calendar and may appear out of chronological order. Each occurrence in a series has its own ID. Use calendar_event_view for the body and attendee list when available.',
       inputSchema,
       title: 'List calendar events',
     },

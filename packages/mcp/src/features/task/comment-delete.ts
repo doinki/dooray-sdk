@@ -10,7 +10,7 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  commentId: z.string().describe('Comment id to delete; from task_comment_list.'),
+  commentId: z.string().describe('ID of a comment from task_comment_list or task_comment_search.'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskCommentDeleteArgs>, z.ZodType>;
 
@@ -19,7 +19,7 @@ export function registerTaskCommentDelete(server: McpServer, api: DoorayApi): vo
     'task_comment_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete a comment from a task. Irreversible.',
+      description: 'Permanently delete a comment from a task.',
       inputSchema,
       title: 'Delete task comment',
     },

@@ -10,8 +10,8 @@ export function registerMemberMe(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "View the caller's profile (the member `@me` resolves to), including member id, default organization id, locale, and timezone.",
-      title: 'View current member',
+        "Get the caller's profile, including their member ID (`id`), default organization ID (`defaultOrganization.id`), locale, and time zone.",
+      title: "View caller's profile",
     },
     () => runTool(() => runMemberMe({ api }).then((r) => r.data)),
   );

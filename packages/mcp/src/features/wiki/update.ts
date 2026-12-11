@@ -11,8 +11,11 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z.string().optional().describe(`New page body in Markdown. ${BODY_SYNTAX_HINT}`),
-  cc: z.array(z.string()).optional().describe('Replacement list of CC member IDs or `@me`. Pass `[]` to clear it.'),
+  body: z.string().optional().describe(`Replacement page content in Markdown. ${BODY_SYNTAX_HINT}`),
+  cc: z
+    .array(z.string())
+    .optional()
+    .describe('Replacement CC list. Use member IDs from member_search or `@me`. Pass `[]` to clear the list.'),
   ref: wikiScopeShape.ref,
   title: z.string().optional().describe('New page title.'),
 } satisfies Record<keyof WikiScopedArgs<WikiUpdateArgs>, z.ZodType>;
@@ -23,7 +26,7 @@ export function registerWikiUpdate(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        "Edit a wiki page's title, body, or CC list. Omitted fields keep the values read at the start of the update.",
+        'Update the title, body, or CC list of a wiki page. The tool reads the page first and resends those values for any omitted fields.',
       inputSchema,
       title: 'Update wiki page',
     },

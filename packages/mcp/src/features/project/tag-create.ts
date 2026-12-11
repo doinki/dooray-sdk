@@ -10,11 +10,11 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  color: z.string().describe('6-digit hex color without `#` (e.g. `ffffff`).'),
+  color: z.string().describe('Six-digit hexadecimal color without the leading `#`, such as `ffffff`.'),
   name: z
     .string()
     .describe(
-      'Tag name; use `<group>:<tag>` (e.g. `Priority:High`) to nest it in a group, creating the group if absent.',
+      'Tag name. Use `Group:Tag`, such as `Priority:High`, to create a grouped tag. Dooray creates the group if needed.',
     ),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<TagCreateArgs>, z.ZodType>;
@@ -24,9 +24,9 @@ export function registerProjectTagCreate(server: McpServer, api: DoorayApi): voi
     'project_tag_create',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Create a tag for labeling tasks in a project.',
+      description: 'Create a tag for use on tasks in the project and return its ID.',
       inputSchema,
-      title: 'Create tag',
+      title: 'Create project tag',
     },
     (args) =>
       runTool(async () => {

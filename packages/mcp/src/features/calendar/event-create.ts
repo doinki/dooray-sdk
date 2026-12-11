@@ -10,19 +10,13 @@ import type { CalendarScopedArgs } from '../../shared/scope';
 import { calendarScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  attendees: z
-    .array(z.string())
-    .optional()
-    .describe('Attendee member ids or `@me`; from member_search. Ids that do not exist are dropped without an error.'),
-  body: z.string().optional().describe('Event body as HTML (default: empty).'),
-  cc: z
-    .array(z.string())
-    .optional()
-    .describe('CC member ids or `@me`. Ids that do not exist are dropped without an error.'),
+  attendees: z.array(z.string()).optional().describe('Member IDs from member_search or `@me` to invite as attendees.'),
+  body: z.string().optional().describe('Event description in HTML. Defaults to an empty string.'),
+  cc: z.array(z.string()).optional().describe('Member IDs from member_search or `@me` to include as CC recipients.'),
   endDate: z
     .string()
     .describe(
-      'End — an ISO 8601 date-time with timezone offset (e.g. `2026-12-10T11:00:00+09:00`). For an all-day event, the day after the last day as a date with timezone offset (e.g. `2026-12-11+09:00`).',
+      'End in the same format as `startDate`. For an all-day event, use the date after the last day, such as `2026-12-11+09:00` for an event on December 10.',
     ),
   location: z.string().optional().describe('Location.'),
   ref: calendarScopeShape.ref,
@@ -30,13 +24,10 @@ const inputSchema = {
   startDate: z
     .string()
     .describe(
-      'Start — an ISO 8601 date-time with timezone offset (e.g. `2026-12-10T10:00:00+09:00`). For an all-day event, the first day as a date with timezone offset (e.g. `2026-12-10+09:00`).',
+      'Start with a UTC offset. Use an ISO 8601 date-time for a timed event (`2026-12-10T10:00:00+09:00`) or a date for an all-day event (`2026-12-10+09:00`).',
     ),
   title: z.string().trim().describe('Event title.'),
-  wholeDayFlag: z
-    .boolean()
-    .optional()
-    .describe('Set to true for an all-day event and pass dates with timezone offsets. Defaults to false.'),
+  wholeDayFlag: z.boolean().optional().describe('Set to true for an all-day event. Defaults to false.'),
 } satisfies Record<keyof CalendarScopedArgs<CalendarEventCreateArgs>, z.ZodType>;
 
 export function registerCalendarEventCreate(server: McpServer, api: DoorayApi): void {
@@ -45,7 +36,7 @@ export function registerCalendarEventCreate(server: McpServer, api: DoorayApi): 
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
       description:
-        'Create an event in a calendar with the caller as organizer. Attendees and CC members get a copy of the event on their default calendars. Recurring events cannot be created through this server.',
+        'Create a nonrecurring event with the caller as organizer. Attendees and CC members receive a copy on their default calendars. Dooray silently ignores member IDs that do not exist.',
       inputSchema,
       title: 'Create calendar event',
     },

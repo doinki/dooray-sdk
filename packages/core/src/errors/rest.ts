@@ -7,7 +7,7 @@ import type { SurfaceError, SurfaceErrorCode } from './surface';
 const REST_STATUS_MAP: Record<number, { code: SurfaceErrorCode; hint: string; prefix: string }> = {
   401: {
     code: 'unauthorized',
-    hint: "Do not retry. Tell the user that the server's Dooray API token is invalid or expired.",
+    hint: "Tell the user that Dooray rejected the server's API token and include the reason Dooray provided. Retry after the authentication issue is resolved.",
     prefix: 'Authentication failed',
   },
   403: {
@@ -17,7 +17,7 @@ const REST_STATUS_MAP: Record<number, { code: SurfaceErrorCode; hint: string; pr
   },
   404: {
     code: 'validation',
-    hint: 'Check the ids passed — the resource does not exist or is not visible to the caller.',
+    hint: 'Verify the resource IDs and check that the caller has access.',
     prefix: 'Not found',
   },
   409: {
@@ -27,7 +27,7 @@ const REST_STATUS_MAP: Record<number, { code: SurfaceErrorCode; hint: string; pr
   },
   415: {
     code: 'validation',
-    hint: 'If the call passed contentType or mimeType, correct or omit it; otherwise tell the user.',
+    hint: 'If the request supplied `contentType` or `mimeType`, correct or omit that value. Otherwise, report the error to the user.',
     prefix: 'Unsupported media type',
   },
 };
@@ -49,7 +49,7 @@ export function fromRestResponseError(error: RestResponseError): SurfaceError {
   if (resultMessage === 'USER_INVALID_ATTENDEE_CANNOT_DELETE_SCHEDULE_WITH_OPTION') {
     return {
       code: 'validation',
-      hint: 'Use the series ID only if the user wants to decline every occurrence.',
+      hint: 'Use the series ID (`masterScheduleId`) only if the user wants to decline every occurrence. For an individually edited occurrence, calendar_event_respond can decline just that occurrence and keep it on the calendar.',
       message: 'An invitee cannot decline individual occurrences of a recurring event.',
     };
   }
@@ -82,7 +82,7 @@ export function fromRestResponseError(error: RestResponseError): SurfaceError {
 
   return {
     code: 'validation',
-    hint: 'Check the arguments against their parameter descriptions; the message may name the one at fault.',
+    hint: 'Check the argument named in the message, or compare the supplied values with the parameter descriptions.',
     message: `Bad request${detail}.`,
   };
 }
@@ -123,15 +123,13 @@ function formatRateLimitSuffix(info: RateLimitInfo): string {
 }
 
 function formatRateLimitHint(info: RateLimitInfo): string {
-  const base = 'Dooray API rate limit reached.';
-
   if (info.replenishRateRps != null && info.replenishRateRps > 0) {
     const shortfall = Math.max((info.requestedTokens ?? 1) - (info.remaining ?? 0), 1);
     const waitSec = Math.ceil(shortfall / info.replenishRateRps);
-    return `${base} Retry in about ${String(waitSec)}s.`;
+    return `Retry in about ${String(waitSec)}s.`;
   }
 
-  return `${base} Retry in a moment.`;
+  return 'Retry in a moment.';
 }
 
 function numberOrUndefined(value: null | string): number | undefined {

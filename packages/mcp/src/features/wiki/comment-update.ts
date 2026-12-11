@@ -11,8 +11,8 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z.string().describe(`Comment body (Markdown). ${BODY_SYNTAX_HINT}`),
-  commentId: z.string().describe('Comment id; from wiki_comment_list.'),
+  body: z.string().describe(`Replacement comment text in Markdown. ${BODY_SYNTAX_HINT}`),
+  commentId: z.string().describe('ID of a comment on this page, from wiki_comment_list or wiki_comment_search.'),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiCommentUpdateArgs>, z.ZodType>;
 
@@ -21,9 +21,10 @@ export function registerWikiCommentUpdate(server: McpServer, api: DoorayApi): vo
     'wiki_comment_update',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Replace a wiki comment's body.",
+      description:
+        "Replace the body of a wiki page comment. Mentioning a member adds them to the page's CC list and, if needed, to the wiki.",
       inputSchema,
-      title: 'Update wiki comment',
+      title: 'Update wiki page comment',
     },
     (args) =>
       runTool(() => {

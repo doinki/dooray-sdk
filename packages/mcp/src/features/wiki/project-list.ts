@@ -8,10 +8,7 @@ import z from 'zod';
 import { runTool } from '../../shared/result';
 
 const inputSchema = {
-  all: z
-    .boolean()
-    .optional()
-    .describe('Fetch every page of results in one call; overrides page/size (default: false).'),
+  all: z.boolean().optional().describe('Return all results, ignoring `page` and `size`. Defaults to false.'),
   page: pageSchema,
   size: sizeSchema,
 } satisfies Record<keyof WikiProjectListArgs, z.ZodType>;
@@ -22,9 +19,9 @@ export function registerWikiProjectList(server: McpServer, api: DoorayApi): void
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'List accessible wikis. Use `project.id` as `ref` for wiki_list or as the destination `targetProjectId` for wiki_move. To read a page with wiki_view, use `home.pageId` for the home page or a page ID from wiki_list.',
+        'List accessible wikis. Use the wiki `id` to list pages with wiki_list and `home.pageId` to read the home page with wiki_view. The owning project ID is `project.id`.',
       inputSchema,
-      title: 'List wikis',
+      title: 'List accessible wikis',
     },
     (args) => runTool(() => runWikiProjectList({ api, args })),
   );

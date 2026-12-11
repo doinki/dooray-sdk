@@ -12,17 +12,14 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  all: z
-    .boolean()
-    .optional()
-    .describe('Fetch every page of results in one call; overrides page/size (default: false).'),
+  all: z.boolean().optional().describe('Return all results, ignoring `page` and `size`. Defaults to false.'),
   page: pageSchema,
   ref: taskScopeShape.ref,
   size: sizeSchema,
   sort: z
     .enum(COMMENT_SORTS)
     .optional()
-    .describe('Sort by creation date — `created` (oldest first, default) or `-created` (newest first).'),
+    .describe('Creation order. Defaults to `created` (oldest first). Use `-created` for newest first.'),
 } satisfies Record<keyof TaskScopedArgs<TaskCommentListArgs>, z.ZodType>;
 
 export function registerTaskCommentList(server: McpServer, api: DoorayApi): void {
@@ -30,9 +27,10 @@ export function registerTaskCommentList(server: McpServer, api: DoorayApi): void
     'task_comment_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a task's comment timeline. Includes system events.",
+      description:
+        "List one task's timeline, including comments and system events. The `type` field distinguishes `comment` from `event`. Use task_comment_view for a comment's attachment IDs.",
       inputSchema,
-      title: 'List task comments',
+      title: 'List task comments and events',
     },
     (args) =>
       runTool(() => {

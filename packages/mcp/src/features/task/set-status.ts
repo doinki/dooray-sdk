@@ -11,7 +11,7 @@ import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
   ref: taskScopeShape.ref,
-  statusId: z.string().describe('Status id to move the task to; from project_status_list.'),
+  statusId: z.string().describe("Status ID from project_status_list for this task's project."),
 } satisfies Record<keyof TaskScopedArgs<TaskSetStatusArgs>, z.ZodType>;
 
 export function registerTaskSetStatus(server: McpServer, api: DoorayApi): void {
@@ -19,9 +19,10 @@ export function registerTaskSetStatus(server: McpServer, api: DoorayApi): void {
     'task_set_status',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Set a task's overall status to any status in its project, e.g. to reopen a closed task.",
+      description:
+        "Change the task's overall status. To reopen a closed task, choose a status outside the `closed` class.",
       inputSchema,
-      title: 'Set task status',
+      title: 'Set overall task status',
     },
     (args) =>
       runTool(() => {

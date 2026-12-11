@@ -11,7 +11,7 @@ test('rejects dates without wholeDayFlag before creating the event', async () =>
       api,
       args: { calendarId: '1', endDate: '2026-12-11+09:00', startDate: '2026-12-10+09:00', title: 'Offsite' },
     }),
-  ).rejects.toThrow('For a timed event, pass startDate and endDate as date-times with a timezone offset.');
+  ).rejects.toThrow('A timed event needs `startDate` and `endDate` as date-times with a timezone offset.');
   expect(create).not.toHaveBeenCalled();
 });
 

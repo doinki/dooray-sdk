@@ -18,7 +18,7 @@ export function resolveTaskId({ id, ref }: { id?: string; ref?: string }): Resol
   if (!trimmed) {
     throw new RefError(
       trimmed,
-      'The ref is empty. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL.',
+      'The ref is empty. Pass a 19-digit task ID, a `<projectId>/<taskId>` pair, or a Dooray task web URL.',
     );
   }
 
@@ -38,13 +38,13 @@ function resolveTaskIdFromUrl({ ref, url }: { ref: string; url: URL }): Resolved
   if (data.type !== 'task') {
     throw new RefError(
       ref,
-      'The URL is not a task URL. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL.',
+      'The URL is not a task URL. Pass a 19-digit task ID, a `<projectId>/<taskId>` pair, or a Dooray task web URL.',
     );
   }
   if (!data.id) {
     throw new RefError(
       ref,
-      'The URL has no task id. Pass a 19-digit id, a `<projectId>/<taskId>` pair, or a Dooray task URL that includes the task id.',
+      'The URL has no task ID. Pass a 19-digit task ID, a `<projectId>/<taskId>` pair, or a Dooray task web URL that includes the task ID.',
     );
   }
 

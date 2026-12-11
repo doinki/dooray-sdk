@@ -33,7 +33,7 @@ export async function runCalendarEventUpdate({ api, args }: CalendarEventUpdateC
   if (current.me?.userType === 'to' || current.me?.userType === 'cc') {
     throw new DoorayError({
       code: 'validation',
-      hint: "List events without calendarIds, find the item with this event's id whose `me.userType` is `from`, and retry with that item's `calendar.id`. If no item has it, another member organized the event.",
+      hint: "Call calendar_event_list without `calendarIds`, find the item with this event's ID whose `me.userType` is `from`, and retry with that item's `calendar.id` as `ref`. If no item has it, another member organized the event.",
       message: "Cannot edit an event through an invitee's copy.",
     });
   }
@@ -72,7 +72,7 @@ function buildTime(
   if (current.recurrenceType !== 'none') {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Omit startDate, endDate, and wholeDayFlag. The API does not apply a time change to a recurring event correctly.',
+      hint: 'Omit `startDate`, `endDate`, and `wholeDayFlag`. The API does not apply a time change to a recurring event correctly.',
       message: 'Cannot change the time of a recurring event.',
     });
   }
@@ -85,8 +85,8 @@ function buildTime(
   ) {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Pass startDate and endDate with timezone offsets. Use dates for an all-day event or date-times for a timed event.',
-      message: 'Changing wholeDayFlag requires startDate and endDate.',
+      hint: 'Pass `startDate` and `endDate` with timezone offsets: dates for an all-day event, or date-times for a timed event.',
+      message: 'Changing `wholeDayFlag` requires `startDate` and `endDate`.',
     });
   }
 
@@ -96,7 +96,7 @@ function buildTime(
   if (startedAt == null || endedAt == null) {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Pass both startDate and endDate.',
+      hint: 'Pass both `startDate` and `endDate`.',
       message: 'The event has no start or end to keep.',
     });
   }

@@ -10,16 +10,10 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  endDate: z
-    .string()
-    .optional()
-    .describe('End date with timezone offset (e.g. `2026-08-22+09:00`); pair with startDate or omit both.'),
+  endDate: z.string().optional().describe('End date with a UTC offset, such as `2026-08-22+09:00`.'),
   name: z.string().trim().describe('Milestone name.'),
   ref: projectScopeShape.ref,
-  startDate: z
-    .string()
-    .optional()
-    .describe('Start date with timezone offset (e.g. `2026-06-22+09:00`); pair with endDate or omit both.'),
+  startDate: z.string().optional().describe('Start date with a UTC offset, such as `2026-06-22+09:00`.'),
 } satisfies Record<keyof ProjectScopedArgs<MilestoneCreateArgs>, z.ZodType>;
 
 export function registerProjectMilestoneCreate(server: McpServer, api: DoorayApi): void {
@@ -27,9 +21,10 @@ export function registerProjectMilestoneCreate(server: McpServer, api: DoorayApi
     'project_milestone_create',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Create an open milestone in a project.',
+      description:
+        'Create an open milestone in the project. Supply both dates for a scheduled milestone or omit both for an undated milestone.',
       inputSchema,
-      title: 'Create milestone',
+      title: 'Create project milestone',
     },
     (args) =>
       runTool(async () => {

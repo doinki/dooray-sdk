@@ -19,9 +19,9 @@ export function registerProjectView(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "View a project's config in one call: info, task statuses, milestones, tags, member count, and category path. Use it to resolve statuses, milestones, and tags before filtering task_list or setting task fields. Leaves out the members themselves and tag group rules; use project_member_list and project_tag_list for those.",
+        'Get project details, the category path, member count, task statuses, open and closed milestones, and tags. Use project_member_list for individual members and project_tag_list for tag group rules.',
       inputSchema,
-      title: 'View project',
+      title: 'View project overview',
     },
     (args) =>
       runTool(async () => {

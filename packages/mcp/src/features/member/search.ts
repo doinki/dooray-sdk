@@ -8,16 +8,13 @@ import { z } from 'zod';
 import { runTool } from '../../shared/result';
 
 const inputSchema = {
-  email: z
-    .array(z.email())
-    .optional()
-    .describe('Match members whose `externalEmailAddress` equals any address in the list.'),
-  exactUserCode: z.string().optional().describe('Filter by user code, exact match.'),
-  name: z.string().optional().describe('Filter by display name, case-insensitive substring match.'),
+  email: z.array(z.email()).optional().describe('Match any of these external email addresses exactly.'),
+  exactUserCode: z.string().optional().describe('Match this user code exactly.'),
+  name: z.string().optional().describe('Match display names containing this text, ignoring case.'),
   page: pageSchema,
   size: sizeSchema,
-  ssoId: z.string().optional().describe('Filter by SSO/IdP user id (e.g. employee number).'),
-  userCode: z.string().optional().describe('Filter by user code, substring match.'),
+  ssoId: z.string().optional().describe('User ID from the identity provider, such as an employee number.'),
+  userCode: z.string().optional().describe('Match user codes containing this text.'),
 } satisfies Record<keyof MemberSearchArgs, z.ZodType>;
 
 export function registerMemberSearch(server: McpServer, api: DoorayApi): void {
@@ -26,7 +23,7 @@ export function registerMemberSearch(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'Search tenant members by name, email, user code, or SSO id. Requires at least one filter; multiple filters combine with AND.',
+        'Search the tenant member directory by name, email address, user code, or SSO ID. Supply at least one filter. Results match all supplied filters.',
       inputSchema,
       title: 'Search members',
     },

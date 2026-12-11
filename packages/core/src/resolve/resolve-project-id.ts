@@ -14,7 +14,7 @@ export function resolveProjectId({ api, ref }: { api: DoorayApi; ref: string }) 
   if (!trimmed) {
     throw new RefError(
       trimmed,
-      'The ref is empty. Pass a 19-digit id, a `<projectId>/<id>` pair, or a Dooray task, drive, or wiki URL.',
+      'The reference is empty. Use a 19-digit project ID for a project reference or the wiki ID from wiki_project_list for a wiki reference.',
     );
   }
 
@@ -37,10 +37,7 @@ function resolveProjectIdFromUrl({ api, ref, url }: { api: DoorayApi; ref: strin
     return Promise.resolve(data.projectId);
   }
   if (!data.id) {
-    throw new RefError(
-      ref,
-      'The URL has no id. Pass a 19-digit id, a `<projectId>/<id>` pair, or a Dooray task, drive, or wiki URL that includes one.',
-    );
+    throw new RefError(ref, 'The URL contains no resource ID. Supply the ID specified in the `ref` description.');
   }
 
   return resolveProjectIdFromUrlId({ api, id: data.id, ref, type: data.type });
@@ -84,6 +81,6 @@ async function resolveProjectIdFromWikiPageId({ api, id, ref }: { api: DoorayApi
 
   throw new RefError(
     ref,
-    'The project this wiki page belongs to could not be found. Pass a 19-digit id or a `<projectId>/<id>` pair instead.',
+    "Could not find the wiki page's project. Look up the wiki in wiki_project_list. Use `project.id` for a project reference or `id` for a wiki reference.",
   );
 }

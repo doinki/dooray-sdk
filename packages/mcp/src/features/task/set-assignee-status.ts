@@ -10,9 +10,11 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  memberId: z.string().describe('Assignee member id or `@me`; from member_search or project_member_list.'),
+  memberId: z
+    .string()
+    .describe('Member ID of an assignee listed in `users.to` by task_view, or `@me` if the caller is an assignee.'),
   ref: taskScopeShape.ref,
-  statusId: z.string().describe('Status id to set for this assignee; from project_status_list.'),
+  statusId: z.string().describe("Status ID from project_status_list for this task's project."),
 } satisfies Record<keyof TaskScopedArgs<TaskSetAssigneeStatusArgs>, z.ZodType>;
 
 export function registerTaskSetAssigneeStatus(server: McpServer, api: DoorayApi): void {
@@ -20,9 +22,9 @@ export function registerTaskSetAssigneeStatus(server: McpServer, api: DoorayApi)
     'task_set_assignee_status',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Set one assignee's personal status on a task (not the task's overall status).",
+      description: "Set one assignee's status on a task. Use task_set_status to change the overall task status.",
       inputSchema,
-      title: 'Set assignee status',
+      title: 'Set task assignee status',
     },
     (args) =>
       runTool(() => {

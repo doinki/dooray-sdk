@@ -8,12 +8,15 @@ import { z } from 'zod';
 import { runTool } from '../../shared/result';
 
 const inputSchema = {
-  categoryId: z.string().optional().describe('Category id; from project_category_list. Omit to leave uncategorized.'),
+  categoryId: z
+    .string()
+    .optional()
+    .describe('Category ID from project_category_list. Omit to create the project without a category.'),
   description: z.string().optional().describe('Project description.'),
-  name: z.string().describe('Project name; must be unique in the organization (check with project_check_name).'),
+  name: z.string().describe('Unique project name. Use project_check_name to check availability and syntax.'),
   scope: z
     .enum(PROJECT_SCOPES)
-    .describe('Access scope — `private` (members only) or `public` (any non-guest organization member).'),
+    .describe('Use `private` for project members only or `public` for all non-guest organization members.'),
 } satisfies Record<keyof ProjectCreateArgs, z.ZodType>;
 
 export function registerProjectCreate(server: McpServer, api: DoorayApi): void {
@@ -21,7 +24,7 @@ export function registerProjectCreate(server: McpServer, api: DoorayApi): void {
     'project_create',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: "Create a project in the caller's organization.",
+      description: "Create a project in the caller's organization and return its ID.",
       inputSchema,
       title: 'Create project',
     },

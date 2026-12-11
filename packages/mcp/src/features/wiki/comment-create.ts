@@ -11,7 +11,7 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  body: z.string().describe(`Comment body (Markdown). ${BODY_SYNTAX_HINT}`),
+  body: z.string().describe(`Comment text in Markdown. ${BODY_SYNTAX_HINT}`),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiCommentCreateArgs>, z.ZodType>;
 
@@ -20,9 +20,10 @@ export function registerWikiCommentCreate(server: McpServer, api: DoorayApi): vo
     'wiki_comment_create',
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Add a comment to a wiki page.',
+      description:
+        "Add a comment to a wiki page. Mentioning a member adds them to the page's CC list and, if needed, to the wiki.",
       inputSchema,
-      title: 'Create wiki comment',
+      title: 'Add comment to wiki page',
     },
     (args) =>
       runTool(() => {

@@ -23,5 +23,5 @@ test.for([
   ['2026-12-10', '2026-12-11', true],
   ['2026-12-10T00:00:00+09:00', '2026-12-11T00:00:00+09:00', true],
 ] as const)('rejects %s to %s when wholeDayFlag is %s', ([start, end, wholeDayFlag]) => {
-  expect(() => assertEventTime(start, end, wholeDayFlag)).toThrow('pass startDate and endDate as');
+  expect(() => assertEventTime(start, end, wholeDayFlag)).toThrow('`startDate` and `endDate` as');
 });

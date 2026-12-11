@@ -15,7 +15,10 @@ const inputSchema = {
   page: pageSchema,
   ref: projectScopeShape.ref,
   size: sizeSchema,
-  state: z.enum(MILESTONE_STATES).optional().describe('Filter by state. Omit to list both open and closed milestones.'),
+  state: z
+    .enum(MILESTONE_STATES)
+    .optional()
+    .describe('Include only milestones in this state. Omit to include both open and closed milestones.'),
 } satisfies Record<keyof ProjectScopedArgs<MilestoneListArgs>, z.ZodType>;
 
 export function registerProjectMilestoneList(server: McpServer, api: DoorayApi): void {
@@ -23,9 +26,9 @@ export function registerProjectMilestoneList(server: McpServer, api: DoorayApi):
     'project_milestone_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a project's milestones, optionally filtered by state.",
+      description: 'List milestones in a project with their IDs, dates, and open or closed status.',
       inputSchema,
-      title: 'List milestones',
+      title: 'List project milestones',
     },
     (args) =>
       runTool(async () => {

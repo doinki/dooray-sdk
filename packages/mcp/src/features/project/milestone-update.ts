@@ -11,22 +11,12 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  endDate: z
-    .string()
-    .optional()
-    .describe(
-      'End date with a timezone offset (e.g. `2026-08-22+09:00`). Also pass `startDate` if the milestone has no start date.',
-    ),
-  id: z.string().describe('Milestone id; from project_milestone_list.'),
+  endDate: z.string().optional().describe('End date with a UTC offset, such as `2026-08-22+09:00`.'),
+  id: z.string().describe('Milestone ID from project_milestone_list.'),
   name: z.string().optional().describe('New milestone name.'),
   ref: projectScopeShape.ref,
-  startDate: z
-    .string()
-    .optional()
-    .describe(
-      'Start date with a timezone offset (e.g. `2026-07-22+09:00`). Also pass `endDate` if the milestone has no end date.',
-    ),
-  state: z.enum(MILESTONE_STATES).optional().describe('Use `open` to reopen the milestone or `closed` to close it.'),
+  startDate: z.string().optional().describe('Start date with a UTC offset, such as `2026-06-22+09:00`.'),
+  state: z.enum(MILESTONE_STATES).optional().describe('Set to `closed` to close the milestone or `open` to reopen it.'),
 } satisfies Record<keyof ProjectScopedArgs<MilestoneUpdateArgs>, z.ZodType>;
 
 export function registerProjectMilestoneUpdate(server: McpServer, api: DoorayApi): void {
@@ -35,9 +25,9 @@ export function registerProjectMilestoneUpdate(server: McpServer, api: DoorayApi
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        "Update a milestone's name, date range, or state. Omitted fields keep the values read at the start of the update.",
+        "Update a milestone's name, dates, or state. Omitted fields keep the values read at the start of the update. To add dates to an undated milestone, supply both dates.",
       inputSchema,
-      title: 'Update milestone',
+      title: 'Update project milestone',
     },
     (args) =>
       runTool(async () => {

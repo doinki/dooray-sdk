@@ -15,49 +15,46 @@ const inputSchema = {
   assignee: z
     .array(z.string())
     .optional()
-    .describe('Filter by assignee — member ids, `@me`, or `none` for unassigned (overrides any ids passed with it).'),
-  author: z.array(z.string()).optional().describe('Filter by author — member ids or `@me`.'),
-  authorEmail: z.string().optional().describe('Filter by sender email for tasks created via email.'),
-  cc: z.array(z.string()).optional().describe('Filter by CC — member ids or `@me`.'),
+    .describe(
+      'Assignee member IDs from member_search, or `@me`. Use `none` to return only unassigned tasks, even if other values are present.',
+    ),
+  author: z.array(z.string()).optional().describe('Author member IDs from member_search, or `@me`.'),
+  authorEmail: z.string().optional().describe('Sender email address for tasks created from email.'),
+  cc: z.array(z.string()).optional().describe('CC member IDs from member_search, or `@me`.'),
   created: datePatternSchema
     .optional()
     .describe(
-      'Filter by creation date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
+      'Creation date. Use `today`, `thisweek`, a relative period such as `prev-7d` or `next-7d`, or two ISO 8601 timestamps separated by `~`.',
     ),
-  due: datePatternSchema
-    .optional()
-    .describe(
-      'Filter by due date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
-    ),
-  milestone: z.array(z.string()).optional().describe('Filter by milestone id; from project_milestone_list.'),
+  due: datePatternSchema.optional().describe('Due date in the same format as `created`.'),
+  milestone: z.array(z.string()).optional().describe('Filter by milestone IDs from project_milestone_list.'),
   number: z.coerce
     .number()
     .int()
     .positive()
     .optional()
-    .describe('Filter by task number — the number after the slash in `taskNumber` (e.g. `123` for `ABC/123`).'),
+    .describe('Task number within the project. For `ABC/123`, pass `123`.'),
   page: pageSchema,
-  parent: z.string().optional().describe("Filter by parent task id, returning only that task's subtasks."),
+  parent: z.string().optional().describe("Parent task ID. Returns that task's subtasks."),
   ref: projectScopeShape.ref,
-  search: z.string().optional().describe('Filter by a substring of the task title; does not match body text.'),
+  search: z
+    .string()
+    .optional()
+    .describe('Match a single substring of the task title. Square brackets (`[` and `]`) are invalid.'),
   size: sizeSchema,
   sort: z
     .enum(SORT_OPTIONS)
     .optional()
-    .describe('Sort by date — `due`, `updated`, or `created`; prefix with `-` for descending (e.g. `-updated`).'),
-  status: z.array(z.string()).optional().describe('Filter by status id; from project_status_list.'),
+    .describe('Sort by `due`, `updated`, or `created`. Prefix with `-` for descending order, as in `-updated`.'),
+  status: z.array(z.string()).optional().describe('Filter by status IDs from project_status_list.'),
   statusClass: z
     .array(z.enum(STATUS_CLASSES))
     .optional()
     .describe(
-      'Filter by status class — `backlog` (waiting), `registered` (to do), `working` (in progress), or `closed` (done).',
+      'Filter by workflow class. `backlog` means waiting, `registered` means to do, `working` means in progress, and `closed` means done.',
     ),
-  tagIds: z.array(z.string()).optional().describe('Filter by tag id; from project_tag_list.'),
-  updated: datePatternSchema
-    .optional()
-    .describe(
-      'Filter by last-updated date — `today`, `thisweek`, `prev-Nd` or `next-Nd` (the previous or next N days, e.g. `prev-7d`), or an ISO range `<start>~<end>` (e.g. `2026-06-01T00:00:00+09:00~2026-06-14T00:00:00+09:00`).',
-    ),
+  tagIds: z.array(z.string()).optional().describe('Filter by tag IDs from project_tag_list.'),
+  updated: datePatternSchema.optional().describe('Last update date in the same format as `created`.'),
 } satisfies Record<keyof ProjectScopedArgs<TaskListArgs>, z.ZodType>;
 
 export function registerTaskList(server: McpServer, api: DoorayApi): void {
@@ -65,9 +62,9 @@ export function registerTaskList(server: McpServer, api: DoorayApi): void {
     'task_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a project's tasks. Bodies are omitted; fetch one via task_view.",
+      description: "List task summaries in one project. Use task_view to read a task's body.",
       inputSchema,
-      title: 'List tasks',
+      title: 'List tasks in a project',
     },
     (args) =>
       runTool(async () => {

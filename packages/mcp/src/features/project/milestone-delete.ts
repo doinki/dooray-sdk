@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Milestone id; from project_milestone_list.'),
+  id: z.string().describe('Milestone ID from project_milestone_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<MilestoneDeleteArgs>, z.ZodType>;
 
@@ -20,9 +20,9 @@ export function registerProjectMilestoneDelete(server: McpServer, api: DoorayApi
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        'Delete a milestone from a project. Fails while any task is assigned to it, so move those tasks to another milestone first. Irreversible.',
+        'Permanently delete a project milestone. Move any tasks assigned to it to another milestone before deletion.',
       inputSchema,
-      title: 'Delete milestone',
+      title: 'Delete project milestone',
     },
     (args) =>
       runTool(async () => {

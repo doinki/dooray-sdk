@@ -14,19 +14,19 @@ const inputSchema = {
     .string()
     .optional()
     .describe(
-      'Pass a sibling page ID from wiki_list to place the page after it, or the string `"0"` to place it first.',
+      'ID of the sibling the moved page should immediately follow, from wiki_list. Use `"0"` to place the moved page first.',
     ),
-  includeSubPages: z.boolean().optional().describe("Move the page's child pages along with it (default: true)."),
+  includeSubPages: z.boolean().optional().describe('Move child pages with the page. Defaults to true.'),
   parentId: z
     .string()
     .describe(
-      "Destination parent page id, in the destination wiki when targetProjectId is passed; from wiki_list, or `home.pageId` from wiki_project_list for the wiki's home page.",
+      'Parent page ID in the destination wiki. Use a page ID from wiki_list or `home.pageId` from wiki_project_list.',
     ),
   ref: wikiScopeShape.ref,
   targetProjectId: z
     .string()
     .optional()
-    .describe('For a move to another wiki, use its `project.id` from wiki_project_list.'),
+    .describe('Destination wiki ID (`id` from wiki_project_list). Omit to move within the current wiki.'),
 } satisfies Record<keyof WikiScopedArgs<WikiMoveArgs>, z.ZodType>;
 
 export function registerWikiMove(server: McpServer, api: DoorayApi): void {
@@ -34,10 +34,9 @@ export function registerWikiMove(server: McpServer, api: DoorayApi): void {
     'wiki_move',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description:
-        'Move or reorder a wiki page under `parentId`. To move it to another wiki, also pass `targetProjectId`.',
+      description: 'Reorder a wiki page among its siblings or move it under a parent in the same or another wiki.',
       inputSchema,
-      title: 'Move wiki page',
+      title: 'Move or reorder wiki page',
     },
     (args) =>
       runTool(() => {

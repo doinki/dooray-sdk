@@ -15,7 +15,7 @@ const inputSchema = {
     .enum(CALENDAR_EVENT_DELETE_TYPES)
     .optional()
     .describe(
-      'When deleting an occurrence as organizer, use `this` for that occurrence (default), `wholeFromThis` for that and later occurrences, or `whole` for the entire series.',
+      'With an occurrence ID, organizers can delete that occurrence (`this`, the default), that occurrence and all later ones (`wholeFromThis`), or the entire series (`whole`).',
     ),
   id: z
     .string()
@@ -23,7 +23,7 @@ const inputSchema = {
       'Event or occurrence ID from calendar_event_list. A series ID (`masterScheduleId`) always affects the entire series.',
     ),
   ref: calendarScopeShape.ref.describe(
-    'Use `calendar.id` from the same entry as `id`. Choose `me.userType` = `from` to delete as organizer, or `to` or `cc` to decline as an invitee.',
+    'Use `calendar.id` from the matching calendar_event_list entry. Check `me.userType` for the organizer (`from`) or an invitee (`to` or `cc`).',
   ),
 } satisfies Record<keyof CalendarScopedArgs<CalendarEventDeleteArgs>, z.ZodType>;
 
@@ -33,9 +33,9 @@ export function registerCalendarEventDelete(server: McpServer, api: DoorayApi): 
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
       description:
-        'Permanently delete an event as its organizer or decline an invitation as an invitee. Invitees can decline a recurring invitation only for the entire series.',
+        'As the organizer, permanently delete an event. As an invitee, decline the invitation and remove it from the calendar. Invitees can remove a recurring invitation only for the entire series. Use calendar_event_respond to decline and keep the event on the calendar.',
       inputSchema,
-      title: 'Delete event or decline invitation',
+      title: 'Delete event or remove invitation',
     },
     (args) =>
       runTool(() => {

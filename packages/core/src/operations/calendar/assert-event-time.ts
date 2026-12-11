@@ -14,16 +14,16 @@ export function assertEventTime(startDate: string, endDate: string, wholeDayFlag
   if (wholeDayFlag && !(isDateWithOffset(startDate) && isDateWithOffset(endDate))) {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Pass dates with offset (e.g. `2026-12-25+09:00` to `2026-12-26+09:00` for one day), or set wholeDayFlag to false to pass date-times.',
-      message: 'For an all-day event, pass startDate and endDate as dates with a timezone offset.',
+      hint: 'Pass dates such as `2026-12-25+09:00` to `2026-12-26+09:00` for one day, or set `wholeDayFlag` to false to pass date-times.',
+      message: 'An all-day event needs `startDate` and `endDate` as dates with a timezone offset.',
     });
   }
 
   if (!wholeDayFlag && !(isDateTimeWithOffset(startDate) && isDateTimeWithOffset(endDate))) {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Pass date-times with offset (e.g. `2026-12-10T10:00:00+09:00`), or set wholeDayFlag to true to pass dates.',
-      message: 'For a timed event, pass startDate and endDate as date-times with a timezone offset.',
+      hint: 'Pass date-times such as `2026-12-10T10:00:00+09:00`, or set `wholeDayFlag` to true to pass dates.',
+      message: 'A timed event needs `startDate` and `endDate` as date-times with a timezone offset.',
     });
   }
 
@@ -31,7 +31,7 @@ export function assertEventTime(startDate: string, endDate: string, wholeDayFlag
   if (wholeDayFlag && startDate.slice(0, 10) >= endDate.slice(0, 10)) {
     throw new DoorayError({
       code: 'validation',
-      hint: 'Pass endDate as the day after the last day (e.g. `2026-12-25+09:00` to `2026-12-26+09:00` for one day).',
+      hint: 'Pass `endDate` as the day after the last day (e.g. `2026-12-25+09:00` to `2026-12-26+09:00` for one day).',
       message: 'An all-day event must end after its start date.',
     });
   }

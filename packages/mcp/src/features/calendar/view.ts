@@ -18,7 +18,7 @@ export function registerCalendarView(server: McpServer, api: DoorayApi): void {
     'calendar_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "Get calendar details, including the caller's role and the member list when available.",
+      description: "Get a calendar's members (`calendarMemberList`) and the caller's role (`me.role`).",
       inputSchema,
       title: 'View calendar',
     },

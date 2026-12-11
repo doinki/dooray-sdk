@@ -10,7 +10,7 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  fileId: z.string().describe('Attachment file id — the `id` of an entry in `files` or `images`; from wiki_view.'),
+  fileId: z.string().describe('Page attachment ID from wiki_view (`files[].id` or `images[].id`).'),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiFileDeleteArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerWikiFileDelete(server: McpServer, api: DoorayApi): void 
     'wiki_file_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete an attachment from a wiki page. Irreversible.',
+      description: 'Delete an attached file or inline image from a wiki page.',
       inputSchema,
-      title: 'Delete wiki page file',
+      title: 'Delete wiki page attachment',
     },
     (args) =>
       runTool(() => {

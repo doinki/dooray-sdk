@@ -22,7 +22,7 @@ export function registerProjectTemplateList(server: McpServer, api: DoorayApi): 
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "List a project's task templates (metadata only); use project_template_view for a template's body and guide.",
+        "List the project's task templates, including their IDs, names, and default task settings. Use project_template_view for a template's body and guide.",
       inputSchema,
       title: 'List task templates',
     },

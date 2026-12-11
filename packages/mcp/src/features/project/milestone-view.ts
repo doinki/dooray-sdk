@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Milestone id; from project_milestone_list.'),
+  id: z.string().describe('Milestone ID from project_milestone_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<MilestoneViewArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerProjectMilestoneView(server: McpServer, api: DoorayApi):
     'project_milestone_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'Get a project milestone by ID.',
+      description: "Get a milestone's name, status, and scheduled dates, if set.",
       inputSchema,
-      title: 'View milestone',
+      title: 'View project milestone',
     },
     (args) =>
       runTool(async () => {

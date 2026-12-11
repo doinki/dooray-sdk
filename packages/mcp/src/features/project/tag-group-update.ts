@@ -10,16 +10,13 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Tag group id; the `tagGroup.id` from project_tag_list.'),
+  id: z.string().describe('Group ID from `tagGroup.id` in project_tag_list.'),
   ref: projectScopeShape.ref,
   required: z
     .boolean()
     .optional()
-    .describe('Require at least one tag from this group on each task (`tagGroup.mandatory` in project_tag_list).'),
-  singleSelect: z
-    .boolean()
-    .optional()
-    .describe('Limit each task to one tag from this group (`tagGroup.selectOne` in project_tag_list).'),
+    .describe('Require at least one tag from the group on new tasks (`tagGroup.mandatory`).'),
+  singleSelect: z.boolean().optional().describe('Limit new tasks to one tag from the group (`tagGroup.selectOne`).'),
 } satisfies Record<keyof ProjectScopedArgs<TagGroupUpdateArgs>, z.ZodType>;
 
 export function registerProjectTagGroupUpdate(server: McpServer, api: DoorayApi): void {
@@ -27,9 +24,9 @@ export function registerProjectTagGroupUpdate(server: McpServer, api: DoorayApi)
     'project_tag_group_update',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: "Update a tag group's selection rules. Omitted rules keep their current values.",
+      description: 'Update the rules for selecting tags from a project tag group when creating tasks.',
       inputSchema,
-      title: 'Update tag group',
+      title: 'Update tag group rules',
     },
     (args) =>
       runTool(async () => {

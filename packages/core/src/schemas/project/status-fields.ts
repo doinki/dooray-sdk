@@ -4,7 +4,9 @@ import { STATUS_CLASSES, STATUS_LOCALES } from '../../constants/status';
 
 export const statusClassSchema = z
   .enum(STATUS_CLASSES)
-  .describe('Status class — `backlog` (waiting), `registered` (to do), `working` (in progress), or `closed` (done).');
+  .describe(
+    'Classify the status as `backlog` (waiting), `registered` (to do), `working` (in progress), or `closed` (done).',
+  );
 
 export const localeNamesSchema = z
   .array(
@@ -14,4 +16,4 @@ export const localeNamesSchema = z
     }),
   )
   .optional()
-  .describe('Per-locale display names.');
+  .describe('Localized display names for the status.');

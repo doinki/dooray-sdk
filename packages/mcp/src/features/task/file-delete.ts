@@ -10,7 +10,7 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  fileId: z.string().describe('Attachment file id to delete; from task_file_list.'),
+  fileId: z.string().describe('File ID from task_file_list for this task.'),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskFileDeleteArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerTaskFileDelete(server: McpServer, api: DoorayApi): void 
     'task_file_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete an attachment from a task. Irreversible.',
+      description: 'Permanently delete a file attachment from a task.',
       inputSchema,
-      title: 'Delete task file',
+      title: 'Delete task attachment',
     },
     (args) =>
       runTool(() => {

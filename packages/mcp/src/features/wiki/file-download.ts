@@ -10,11 +10,11 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  fileId: z.string().describe('Attachment file id — the `id` of an entry in `files` or `images`; from wiki_view.'),
+  fileId: z.string().describe('Page attachment ID from wiki_view (`files[].id` or `images[].id`).'),
   outputPath: z
     .string()
     .describe(
-      "Absolute path on the server host, including the filename (e.g. `/tmp/spec.pdf`); the directory must already exist, and any existing file is overwritten. The attachment's original name is not applied automatically.",
+      'Destination path on the server host, including the filename (such as `/tmp/report.pdf`). The directory must exist. The download overwrites an existing file.',
     ),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiFileDownloadArgs>, z.ZodType>;
@@ -24,9 +24,9 @@ export function registerWikiFileDownload(server: McpServer, api: DoorayApi): voi
     'wiki_file_download',
     {
       annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Download a wiki page attachment to outputPath on the server host.',
+      description: 'Save a wiki page attachment or inline image to a file on the MCP server.',
       inputSchema,
-      title: 'Download wiki page file',
+      title: 'Download wiki page attachment',
     },
     (args) =>
       runTool(() => {

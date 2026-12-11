@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Member id; from member_search or project_member_list.'),
+  id: z.string().describe('Organization member ID from member_search or project_member_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<ProjectMemberViewArgs>, z.ZodType>;
 
@@ -20,9 +20,9 @@ export function registerProjectMemberView(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "View a member's role in a project — `admin`, `member`, `postuser` (CC-only), `taskuser`, or `leaver` (removed). Returns `null` for a member who has never belonged to the project.",
+        "Get a member's role in the project. Roles include `admin`, `member`, `postuser`, `taskuser`, and `leaver` (former member). Returns `null` if the member has never belonged to the project.",
       inputSchema,
-      title: 'View project member',
+      title: 'View project member role',
     },
     (args) =>
       runTool(async () => {

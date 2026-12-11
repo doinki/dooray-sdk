@@ -18,7 +18,7 @@ export function resolveWikiId({ id, ref }: { id?: string; ref?: string }): Resol
   if (!trimmed) {
     throw new RefError(
       trimmed,
-      'The ref is empty. Pass a 19-digit id, a `<projectId>/<pageId>` pair, or a Dooray wiki page URL.',
+      'The ref is empty. Pass a 19-digit page ID, a `<wikiId>/<pageId>` pair, or a Dooray wiki page web URL.',
     );
   }
 
@@ -38,13 +38,13 @@ function resolveWikiIdFromUrl({ ref, url }: { ref: string; url: URL }): Resolved
   if (data.type !== 'wiki') {
     throw new RefError(
       ref,
-      'The URL is not a wiki page URL. Pass a 19-digit id, a `<projectId>/<pageId>` pair, or a Dooray wiki page URL.',
+      'The URL is not a wiki page URL. Pass a 19-digit page ID, a `<wikiId>/<pageId>` pair, or a Dooray wiki page web URL.',
     );
   }
   if (!data.id) {
     throw new RefError(
       ref,
-      'The URL has no page id. Pass a 19-digit id, a `<projectId>/<pageId>` pair, or a Dooray wiki page URL that includes the page id.',
+      'The URL has no page ID. Pass a 19-digit page ID, a `<wikiId>/<pageId>` pair, or a Dooray wiki page web URL that includes the page ID.',
     );
   }
 

@@ -18,7 +18,7 @@ export function registerCalendarList(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        "List the calendars the caller can access, including subscription calendars. Use it to resolve a calendar name to its id; `me.default` marks the caller's default calendar.",
+        "List accessible calendars, including subscriptions. The caller's default calendar has `me.default` set to true.",
       inputSchema,
       title: 'List calendars',
     },

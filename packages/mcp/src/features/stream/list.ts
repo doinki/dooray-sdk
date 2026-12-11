@@ -11,17 +11,17 @@ const inputSchema = {
     .string()
     .regex(
       /^\d{19}$/,
-      'Use a 19-digit string containing a Unix timestamp in nanoseconds. For the next page, copy the returned `cursor`.',
+      'Must be a Unix timestamp in nanoseconds as a 19-digit string. To continue, use the previous `cursor` unchanged.',
     )
     .optional()
     .describe(
-      'Omit to start with the newest activity. For a custom cutoff, pass a 19-digit string containing a Unix timestamp in nanoseconds.',
+      'Pass the previous `cursor` unchanged or supply a cutoff as a 19-digit Unix timestamp in nanoseconds. Omit to start with the newest activity.',
     ),
   read: z
     .boolean()
     .optional()
     .describe(
-      'To find unread activity, omit this filter and keep only items with `read: false` in their payload, such as `post.read === false`. Mail and project items have no read state. `true` returns only read items. `false` includes mail, omits project activity, and can miss unread tasks and wiki items.',
+      'To find unread activity, omit this filter and select items whose payload has `read` set to false. Mail and project activity have no read state. Setting this filter to true returns read items only. Setting it to false includes mail, omits project activity, and can miss unread tasks and wiki activity.',
     ),
   size: z.coerce
     .number()
@@ -30,7 +30,7 @@ const inputSchema = {
     .max(200)
     .default(20)
     .describe(
-      'Maximum items per page. If a page ends within a group of items from the same second, the next page may skip the rest of that group.',
+      'Maximum items per page, up to 200. Defaults to 20. If a page ends partway through a second, the next page may skip other items from that second.',
     ),
 } satisfies Record<keyof StreamListArgs, z.ZodType>;
 
@@ -40,11 +40,10 @@ export function registerStreamList(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description: [
-        "List one page of the caller's Dooray activity from the past two weeks, newest first.",
-        'Returns `{ data, cursor }`. Pass `cursor` unchanged as `before` for the next page, even when `data` is empty. Stop when `cursor` is `null`.',
-        'Each item in `data` has a `type` and a matching payload key. The types are `mail`, `post` (task), `event` (task comment or change), `schedule` (calendar event), `page` (wiki page), `pageComment` (wiki page comment), `fileEvent` (Drive file activity), and `project`.',
-        '`post` and `page` include full bodies. `mail` contains up to 200 characters of preview text. Task bodies in the feed may be empty or stale just after creation or editing. For the current body, call `task_view` with `ref` set to `post.id` for a task or `event.postId` for a comment or change.',
-        '`event.type` distinguishes comments (`comment`) from task changes (`event`). For changes, `event.body.content` contains a JSON string with the details.',
+        "List the caller's activity from the past two weeks, newest first. Continue paging until `cursor` is `null`, even if `data` is empty.",
+        "Each item's `type` value names its payload field. Types include `mail`, `post` (task), `event` (task comment or change), `schedule` (calendar event), `page` (wiki page), `pageComment`, `fileEvent` (Drive file activity), and `project`.",
+        'Wiki pages and tasks include their bodies. Mail previews contain up to 200 characters. Task bodies may be empty or stale after a write. For the current body, pass `post.id` or `event.postId` to task_view as `ref`.',
+        'For task activity, `event.type` is `comment` for a comment or `event` for a change. Change details are encoded as JSON in `event.body.content`.',
       ].join('\n\n'),
       inputSchema,
       title: 'List recent activity',

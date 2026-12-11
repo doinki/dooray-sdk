@@ -15,21 +15,21 @@ const inputSchema = {
     .boolean()
     .default(false)
     .describe(
-      "Send the body's inline images as base64 data instead of URLs; applies to the same events as includeBody (default: false).",
+      'Embed inline images as base64 data in bodies sent by task webhooks. Applies to the same events as `includeBody`. Defaults to false.',
     ),
   events: z
     .array(z.enum(PROJECT_HOOK_EVENTS))
     .describe(
-      'Events to subscribe to, all of one kind. Task events are the `post*` values, among them `postWorkflowChanged` (status change), `postUserChanged` (assignee or CC change), and `postSubjectChanged` (title change). Project events are `codeChanged`, `driveUseFlagChanged`, `memberChanged`, `stateChanged`, and `wikiUseFlagChanged`.',
+      'Select one or more events of the same kind. Task events start with `post`, including `postWorkflowChanged` for status and `postUserChanged` for assignees or CCs. Project events cover changes to the project name, membership, archive state, or Drive or wiki availability.',
     ),
   includeBody: z
     .boolean()
     .default(false)
     .describe(
-      'Include the task or comment body in the payload; applies only to `postCreated`, `postBodyChanged`, `postCommentCreated`, and `postCommentUpdated` (default: false).',
+      'For task webhooks, include the task or comment body in `postCreated`, `postBodyChanged`, `postCommentCreated`, and `postCommentUpdated` payloads. Defaults to false.',
     ),
   ref: projectScopeShape.ref,
-  url: z.url().describe('Endpoint URL Dooray POSTs events to; a valid http(s) URL.'),
+  url: z.url().describe('HTTP or HTTPS endpoint that receives event notifications from Dooray via POST.'),
 } satisfies Record<keyof ProjectScopedArgs<HookCreateArgs>, z.ZodType>;
 
 export function registerProjectHookCreate(server: McpServer, api: DoorayApi): void {
@@ -38,9 +38,9 @@ export function registerProjectHookCreate(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true, readOnlyHint: false },
       description:
-        'Register an outbound webhook for a project so Dooray POSTs the chosen events to url. Task events (`post*`) create a task hook and project events create a project hook; to subscribe to both kinds, call once per kind. Webhooks cannot be listed or deleted through this server.',
+        'Register an outbound webhook for one project. To receive both task and project events, create one webhook for each kind. Requires project administrator access. Use the returned ID and type to look up or delete the webhook through the REST API.',
       inputSchema,
-      title: 'Create project webhook',
+      title: 'Create task or project webhook',
     },
     (args) =>
       runTool(async () => {

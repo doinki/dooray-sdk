@@ -13,12 +13,14 @@ import { projectScopeShape } from '../../shared/scope';
 const inputSchema = {
   class: statusClassSchema,
   localeNames: localeNamesSchema,
-  name: z.string().describe("Default status name, used when no localeNames entry matches the viewer's locale."),
+  name: z.string().describe('Display name for locales without an entry in `localeNames`.'),
   order: z
     .number()
     .int()
     .optional()
-    .describe('Sort order within the class; lower appears first (default: appended last).'),
+    .describe(
+      'Position within the status class. Lower values appear first. Omit to place the status last in its class.',
+    ),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<StatusCreateArgs>, z.ZodType>;
 
@@ -28,9 +30,9 @@ export function registerProjectStatusCreate(server: McpServer, api: DoorayApi): 
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
       description:
-        'Create a task status in a project. The response echoes the input without the new status id; get it from project_status_list.',
+        'Define a task status for the project. The result contains the submitted settings. Use project_status_list to find the new status ID.',
       inputSchema,
-      title: 'Create status',
+      title: 'Create project task status',
     },
     (args) =>
       runTool(async () => {

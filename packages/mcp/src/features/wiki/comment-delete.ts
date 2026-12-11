@@ -10,7 +10,7 @@ import type { WikiScopedArgs } from '../../shared/scope';
 import { wikiScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  commentId: z.string().describe('Comment id; from wiki_comment_list.'),
+  commentId: z.string().describe('ID of a comment on this page, from wiki_comment_list or wiki_comment_search.'),
   ref: wikiScopeShape.ref,
 } satisfies Record<keyof WikiScopedArgs<WikiCommentDeleteArgs>, z.ZodType>;
 
@@ -19,9 +19,9 @@ export function registerWikiCommentDelete(server: McpServer, api: DoorayApi): vo
     'wiki_comment_delete',
     {
       annotations: { destructiveHint: true, idempotentHint: true, openWorldHint: false, readOnlyHint: false },
-      description: 'Delete a wiki comment. Irreversible.',
+      description: 'Delete the specified comment from the wiki page.',
       inputSchema,
-      title: 'Delete wiki comment',
+      title: 'Delete wiki page comment',
     },
     (args) =>
       runTool(() => {

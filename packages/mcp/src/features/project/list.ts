@@ -13,22 +13,22 @@ const inputSchema = {
     .string()
     .default('me')
     .describe(
-      'Member whose projects to list — a member id, or `me` or `@me` for the caller; from member_search (default: `me`).',
+      'Organization member ID from member_search. Defaults to `me` for the caller. Passing `@me` drops the membership filter.',
     ),
   page: pageSchema,
   scope: z
     .enum(PROJECT_SCOPES)
     .optional()
     .describe(
-      'Filter by access scope — `private` for members-only projects or `public` for projects open to any non-guest organization member (default: both).',
+      'Filter by access. Use `private` for members-only projects or `public` for projects open to non-guest organization members.',
     ),
   size: sizeSchema,
-  state: z.enum(PROJECT_STATES).optional().describe('Filter by state (default: `active`).'),
+  state: z.enum(PROJECT_STATES).optional().describe('Project state to include. Defaults to `active`.'),
   type: z
     .enum(PROJECT_TYPES)
     .optional()
     .describe(
-      'Filter by kind of project — `public` for regular projects or `private` for personal projects (default: `public`).',
+      'Use `private` for personal projects. Omitting both `type` and `scope` lists regular projects of either scope. Setting `type` to `public` lists regular projects and defaults `scope` to `private`.',
     ),
 } satisfies Record<keyof ProjectListArgs, z.ZodType>;
 
@@ -38,9 +38,9 @@ export function registerProjectList(server: McpServer, api: DoorayApi): void {
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
       description:
-        'List the projects a member belongs to (default: the caller). Use it to resolve a project name, returned as `code`, to its id. The state and type filters apply even when omitted (see their defaults), so try their other values when a project is missing.',
+        'List the projects a member belongs to. Each result includes the project ID and the project name in `code`.',
       inputSchema,
-      title: 'List projects',
+      title: 'List projects by member',
     },
     (args) => runTool(() => runProjectList({ api, args })),
   );

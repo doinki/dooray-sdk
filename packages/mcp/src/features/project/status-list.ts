@@ -18,9 +18,10 @@ export function registerProjectStatusList(server: McpServer, api: DoorayApi): vo
     'project_status_list',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: "List a project's task statuses, each with its id, name, class, and order.",
+      description:
+        'List the task statuses defined for the project. Each status includes its ID, default and localized names, class, and sort order within its class.',
       inputSchema,
-      title: 'List statuses',
+      title: 'List project task statuses',
     },
     (args) =>
       runTool(async () => {

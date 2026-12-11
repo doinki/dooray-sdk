@@ -10,7 +10,7 @@ import type { ProjectScopedArgs } from '../../shared/scope';
 import { projectScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  id: z.string().describe('Member group id; from project_member_group_list.'),
+  id: z.string().describe('Member group ID from project_member_group_list.'),
   ref: projectScopeShape.ref,
 } satisfies Record<keyof ProjectScopedArgs<ProjectMemberGroupViewArgs>, z.ZodType>;
 
@@ -19,7 +19,7 @@ export function registerProjectMemberGroupView(server: McpServer, api: DoorayApi
     'project_member_group_view',
     {
       annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: false, readOnlyHint: true },
-      description: 'View one project member group with its member ids and names.',
+      description: 'Get a project member group with its code and the ID and name of each member.',
       inputSchema,
       title: 'View project member group',
     },

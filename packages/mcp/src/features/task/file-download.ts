@@ -10,11 +10,11 @@ import type { TaskScopedArgs } from '../../shared/scope';
 import { taskScopeShape } from '../../shared/scope';
 
 const inputSchema = {
-  fileId: z.string().describe('Attachment file id; from task_file_list.'),
+  fileId: z.string().describe('File ID from task_file_list for this task.'),
   outputPath: z
     .string()
     .describe(
-      "Absolute path on the server host, including the filename (e.g. `/tmp/report.pdf`); the directory must already exist, and any existing file is overwritten. The attachment's original name is not applied automatically.",
+      'Destination path on the server host, including the filename (such as `/tmp/report.pdf`). The directory must exist. The download overwrites an existing file.',
     ),
   ref: taskScopeShape.ref,
 } satisfies Record<keyof TaskScopedArgs<TaskFileDownloadArgs>, z.ZodType>;
@@ -24,9 +24,9 @@ export function registerTaskFileDownload(server: McpServer, api: DoorayApi): voi
     'task_file_download',
     {
       annotations: { destructiveHint: true, idempotentHint: false, openWorldHint: false, readOnlyHint: false },
-      description: 'Download a task attachment to outputPath on the server host.',
+      description: 'Save a task attachment to the MCP server host and return its path and size in bytes.',
       inputSchema,
-      title: 'Download task file',
+      title: 'Download task attachment',
     },
     (args) =>
       runTool(() => {

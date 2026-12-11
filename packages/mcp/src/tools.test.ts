@@ -126,7 +126,7 @@ test('a millisecond timestamp is rejected as a stream cursor before any request'
   const { content, isError } = CallToolResultSchema.parse(result);
   expect(isError).toBe(true);
   expect(content[0]).toMatchObject({
-    text: expect.stringContaining('19-digit string containing a Unix timestamp in nanoseconds'),
+    text: expect.stringContaining('Unix timestamp in nanoseconds as a 19-digit string'),
   });
 });
 
