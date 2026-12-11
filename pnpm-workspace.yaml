@@ -5,3 +5,15 @@ allowBuilds:
   '@modelcontextprotocol/inspector': true
   esbuild: true
   simple-git-hooks: true
+
+minimumReleaseAgeExclude:
+  - '@mado/oxlint'
+
+permissions:
+  '@modelcontextprotocol/inspector':
+    skills: true
+
+skills:
+  dirs:
+    - .agents/skills
+    - .claude/skills
