@@ -85,6 +85,14 @@ test('turns a timed event whole-day when both dates come with wholeDayFlag', asy
   ).resolves.toStrictEqual({ endedAt: '2026-12-11+09:00', startedAt: '2026-12-10+09:00', wholeDayFlag: true });
 });
 
+test('sends sendMail only when it is given', async () => {
+  await expect(updateBody(timedEvent, { sendMail: false, title: 'Renamed' })).resolves.toStrictEqual({
+    sendMail: false,
+    subject: 'Renamed',
+  });
+  await expect(updateBody(timedEvent, { title: 'Renamed' })).resolves.not.toHaveProperty('sendMail');
+});
+
 test('sends a new body as HTML', async () => {
   await expect(updateBody(timedEvent, { body: '<p>Agenda</p>' })).resolves.toStrictEqual({
     body: { content: '<p>Agenda</p>', mimeType: 'text/html' },

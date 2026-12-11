@@ -6,6 +6,7 @@ import { registerCalendarCreate } from './create';
 import { registerCalendarEventCreate } from './event-create';
 import { registerCalendarEventDelete } from './event-delete';
 import { registerCalendarEventList } from './event-list';
+import { registerCalendarEventRespond } from './event-respond';
 import { registerCalendarEventUpdate } from './event-update';
 import { registerCalendarEventView } from './event-view';
 import { registerCalendarList } from './list';
@@ -20,5 +21,6 @@ export function registerCalendarTools(server: McpServer, api: DoorayApi): void {
   registerCalendarEventCreate(server, api);
   registerCalendarEventUpdate(server, api);
   registerCalendarEventDelete(server, api);
+  registerCalendarEventRespond(server, api);
   registerCalendarBusyHoursList(server, api);
 }

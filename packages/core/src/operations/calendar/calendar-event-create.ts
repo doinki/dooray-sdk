@@ -11,6 +11,7 @@ export interface CalendarEventCreateArgs {
   cc?: string[];
   endDate: string;
   location?: string;
+  sendMail?: boolean;
   startDate: string;
   title: string;
   wholeDayFlag?: boolean;
@@ -31,6 +32,7 @@ export async function runCalendarEventCreate({ api, args }: CalendarEventCreateC
       body: { content: args.body ?? '', mimeType: CALENDAR_EVENT_BODY_MIME_TYPE },
       endedAt: args.endDate,
       location: args.location,
+      sendMail: args.sendMail,
       startedAt: args.startDate,
       subject: args.title,
       users,

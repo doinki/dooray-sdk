@@ -14,6 +14,7 @@ export interface CalendarEventUpdateArgs {
   endDate?: string;
   id: string;
   location?: string;
+  sendMail?: boolean;
   startDate?: string;
   title?: string;
   wholeDayFlag?: boolean;
@@ -50,6 +51,9 @@ export async function runCalendarEventUpdate({ api, args }: CalendarEventUpdateC
   }
   if (args.body !== undefined) {
     body.body = { content: args.body, mimeType: CALENDAR_EVENT_BODY_MIME_TYPE };
+  }
+  if (args.sendMail !== undefined) {
+    body.sendMail = args.sendMail;
   }
 
   await api.calendarEvent.update({ body, path });

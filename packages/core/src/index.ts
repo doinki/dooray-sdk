@@ -4,6 +4,7 @@ export * from './operations/calendar/calendar-delete';
 export * from './operations/calendar/calendar-event-create';
 export * from './operations/calendar/calendar-event-delete';
 export * from './operations/calendar/calendar-event-list';
+export * from './operations/calendar/calendar-event-respond';
 export * from './operations/calendar/calendar-event-update';
 export * from './operations/calendar/calendar-event-view';
 export * from './operations/calendar/calendar-list';

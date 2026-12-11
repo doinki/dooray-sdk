@@ -34,6 +34,10 @@ const inputSchema = {
     ),
   location: z.string().optional().describe('New location. Pass an empty string to clear it.'),
   ref: calendarScopeShape.ref,
+  sendMail: z
+    .boolean()
+    .optional()
+    .describe('Email affected attendees about invitations, changes, or cancellations. Defaults to true.'),
   startDate: z
     .string()
     .optional()

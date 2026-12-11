@@ -26,6 +26,7 @@ const inputSchema = {
     ),
   location: z.string().optional().describe('Location.'),
   ref: calendarScopeShape.ref,
+  sendMail: z.boolean().optional().describe('Email invitations to attendees. Defaults to true.'),
   startDate: z
     .string()
     .describe(

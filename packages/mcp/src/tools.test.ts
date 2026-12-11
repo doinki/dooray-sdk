@@ -240,6 +240,27 @@ test('task events create a task hook without the body by default', async () => {
   expect(CallToolResultSchema.parse(result).structuredContent).toEqual({ id: '3100000000000000902', type: 'task' });
 });
 
+test('a non-attendee who responds to an event is told who can respond', async () => {
+  const fetch = vi
+    .spyOn(globalThis, 'fetch')
+    .mockResolvedValue(Response.json({ header: { resultMessage: 'POLICY_FORBIDDEN_ERROR' } }, { status: 403 }));
+  const result = await client.callTool({
+    arguments: { id: '3100000000000000801', ref: '3100000000000000387', status: 'accepted' },
+    name: 'calendar_event_respond',
+  });
+
+  expect(fetch).toHaveBeenCalledOnce();
+  const [[request]] = fetch.mock.calls;
+  expect(request).toBeInstanceOf(Request);
+  expect(new URL((request as Request).url).pathname).toBe(
+    '/calendar/v1/calendars/3100000000000000387/events/3100000000000000801/set-status',
+  );
+  await expect((request as Request).json()).resolves.toEqual({ status: 'accepted' });
+  expect(readToolErrorPayload(result)).toMatchObject({
+    error: { code: 'validation', hint: expect.stringContaining('`users.to` or `users.cc`') },
+  });
+});
+
 test('task_comment_search resolves each ref and sends the task ids in the body', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okResponse([], { totalCount: 0 }));
   const result = await client.callTool({
