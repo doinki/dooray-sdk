@@ -4,7 +4,7 @@ pageId: "2939987647631384419"
 subject: "서비스 API"
 breadcrumb: "Home / 🔌 Dooray! API"
 dooray_created_at: "2021-02-08T18:50:39+09:00"
-dooray_updated_at: "2026-11-09T16:05:00+09:00"
+dooray_updated_at: "2026-12-09T22:13:23+09:00"
 note: |
   이 파일은 .github/workflows/sync-dooray-api-docs.yml 로 자동 갱신됩니다.
   손으로 편집하지 마세요. 업스트림이 갱신되면 bot/dooray-api-docs 브랜치에 PR 이 자동으로 열립니다.
@@ -34,10 +34,6 @@ ${toc}
 ### 개인 API 인증 토큰 발급 과정
 
 * 개인설정 > API > 개인 인증 토큰 메뉴에서 생성합니다.
-
-    메뉴가 보이지 않는다면 내부 관리자에게 발급을 요청해 주세요.
-
-    <br>
 
 ### 개인 API 인증 토큰 사용 방법
 
@@ -470,6 +466,7 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
 
 * `result[]` 의 각 원소는 `{ "type": "{타입}", "{타입}": { ... } }` 형태입니다.
 * 응답되는 이벤트 타입: `project`, `mail`, `schedule`, `event`, `post`, `page`, `pageComment`, `fileEvent`
+* 위 목록에 없는 활동은 `{ "type": "unknown" }` 형태로만 응답되며 타입별 객체가 없습니다. 알 수 없는 `type` 은 무시하도록 구현해 주세요.
 
 ##### type: project (프로젝트 멤버 변경 등)
 
@@ -519,8 +516,8 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
             "to": [ { "type": "member", "member": { "organizationMemberId": "", "name": "", "status": "not_confirmed" } } ],
             "cc": []
         },
-        "startedAt": "2026-06-15T11:30:00+09:00",
-        "endedAt": "2026-06-15T12:30:00+09:00",
+        "startedAt": "2026-06-15T11:30:00+09:00",   /* 종일 일정(wholeDayFlag=true)이면 날짜 형식: 2026-06-15+09:00 */
+        "endedAt": "2026-06-15T12:30:00+09:00",     /* 종일 일정이면 날짜 형식: 2026-06-16+09:00 */
         "wholeDayFlag": false,                      /* 종일 일정 여부 */
         "subject": "",
         "recurrenceType": "none",                   /* none(반복일정 아님), unmodified(일반 반복 일정), modified(반복 일정 중 이 일정만 수정한 경우)*/
@@ -543,14 +540,22 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
     "type": "event",
     "event": {
         "read": false,                              /* 읽음 여부 */
-        "id": "",                                   /* 이벤트 ID */
+        "id": "",                                   /* 이벤트 ID. 업무 댓글 조회 API 의 댓글 ID 와 동일 */
         "type": "comment",                          /* 이벤트 상세 타입 */
         "postId": "",                               /* 연관 업무(post) ID */
-        "creator": { "type": "member", "member": { "organizationMemberId": "", "name": "" } },
-        "body": { "mimeType": "text/x-markdown", "content": "" }
+        "creator": { "type": "member", "member": { "organizationMemberId": "", "name": "", "isBot": false } },
+        "body": { "mimeType": "text/x-markdown", "content": "" },
+        "createdAt": "",                            /* 원본 댓글 작성 일시 */
+        "updatedAt": ""                             /* 원본 댓글 수정 일시 */
     }
 }
 ```
+
+* `event.id` 는 `GET /project/v1/projects/{project-id}/posts/{post-id}/logs` 응답의 `id` 와 같은 값입니다.
+* `event.createdAt` 은 스트림에 기록된 시각이 아니라 원본 댓글의 작성 시각입니다.
+* `event.creator.member.isBot` 은 봇 또는 에이전트 계정이면 `true` 입니다. 값이 없으면 필드 자체가 응답에 포함되지 않습니다.
+* `isBot` 은 업무 댓글 작성자에 제공됩니다. 다른 `type` 의 작성자 정보에서는 제공을 보장하지 않으므로 없을 수 있다는 전제로 처리해 주세요.
+* 메일로 유입된 업무 댓글은 `creator.type` 이 `emailUser` 이며 `member` 가 없어 `isBot` 도 없습니다. `creator` 자체가 없는 경우도 있습니다.
 
 ##### type: post (업무)
 
@@ -602,6 +607,7 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
         "read": false,                              /* 읽음 여부 */
         "id": "",                                   /* 댓글 ID */
         "pageId": "",
+        "wikiId": "",                               /* 부모 페이지의 위키 ID. 없으면 null */
         "body": { "mimeType": "text/x-markdown", "content": "" },
         "creator": { "organizationMemberId": "", "name": "" },
         "createdAt": ""
@@ -1008,6 +1014,148 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
     * 404
     * 409 - 이미 존재하는 이름
 
+## Project > Projects > Services
+
+* 프로젝트 하위 서비스(업무·위키·드라이브) 권한 관련 API
+
+### GET /project/v1/projects/{project-id}/services/{service}
+
+* 프로젝트 하위 서비스(업무·위키·드라이브)의 사용 여부와 권한 설정을 조회합니다.
+
+#### Request
+
+* Path
+
+    * `service`: `post`(업무), `wiki`(위키), `drive`(드라이브) 중 하나
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "use": true,                         /* 서비스 사용 여부 */
+        "permission": {
+            "organizationIdList": ["{organizationId}"], /* read/register 가 all 일 때 공개할 조직 */
+            "read": "basic",                 /* 읽기 */
+            "register": "basic",             /* 등록 */
+            "update": "basic",               /* 수정 */
+            "delete": "fromOnly",            /* 이동·삭제·공유 */
+            "commentUpdateOrDelete": "fromOnly" /* 댓글 수정·삭제 */
+        }
+    }
+}
+```
+
+* 권한 값
+
+    * `all`: `organizationIdList` 에 지정한 조직의 멤버
+    * `basic`: 프로젝트 멤버와 등록자·담당자·참조자 (위키는 등록자·참조자, 드라이브는 등록자)
+    * `projectMemberOnly`: 프로젝트 멤버
+    * `fromOnly`: 본인이 등록한 것만
+    * `none`: 허용하지 않음
+* 서비스별 설정 가능한 값
+
+| 필드 | post | wiki | drive |
+| --- | ---- | ---- | ----- |
+| read | all, basic | all, basic | all, basic |
+| register | all, basic | all, basic | all, basic |
+| update | none, basic, projectMemberOnly, fromOnly | none, basic, projectMemberOnly, fromOnly | none, basic, fromOnly |
+| delete | none, projectMemberOnly, fromOnly | fromOnly | projectMemberOnly, fromOnly |
+| commentUpdateOrDelete | none, fromOnly | none, fromOnly | fromOnly |
+
+* HTTP 응답코드
+
+    * 200
+    * 401
+    * 404 - 존재하지 않는 프로젝트이거나, 지원하지 않는 `service` 인 경우
+    * 500
+
+### PUT /project/v1/projects/{project-id}/services/{service}
+
+* 프로젝트 하위 서비스를 사용하도록 켜거나 권한을 설정합니다. 사용 해제는 지원하지 않습니다.
+* 프로젝트 어드민 권한이 필요합니다.
+
+#### Request
+
+* Path
+
+    * `service`: `post`, `wiki`, `drive` 중 하나
+* Body
+
+```javascript
+{
+    "permission": {
+        "organizationIdList": ["{organizationId}"],
+        "read": "all",
+        "register": "basic",
+        "update": "projectMemberOnly",
+        "delete": "fromOnly",
+        "commentUpdateOrDelete": "fromOnly"
+    }
+}
+```
+
+* 권한 값
+
+    * `all`: `organizationIdList` 에 지정한 조직의 멤버
+    * `basic`: 프로젝트 멤버와 등록자·담당자·참조자 (위키는 등록자·참조자, 드라이브는 등록자)
+    * `projectMemberOnly`: 프로젝트 멤버
+    * `fromOnly`: 본인이 등록한 것만
+    * `none`: 허용하지 않음
+* 서비스별 설정 가능한 값
+
+| 필드 | post | wiki | drive |
+| --- | ---- | ---- | ----- |
+| read | all, basic | all, basic | all, basic |
+| register | all, basic | all, basic | all, basic |
+| update | none, basic, projectMemberOnly, fromOnly | none, basic, projectMemberOnly, fromOnly | none, basic, fromOnly |
+| delete | none, projectMemberOnly, fromOnly | fromOnly | projectMemberOnly, fromOnly |
+| commentUpdateOrDelete | none, fromOnly | none, fromOnly | fromOnly |
+
+* `register` 는 `read` 보다 넓게 설정할 수 없습니다. 예: `read` 가 `basic` 이면 `register` 는 `all` 로 설정할 수 없습니다.
+* 드라이브
+
+    * `update` 가 `basic` 이면 멤버가 모든 파일을 편집할 수 있습니다.
+    * `delete` 가 `projectMemberOnly` 이면 등록자와 멤버, `fromOnly` 이면 등록자와 관리자가 할 수 있습니다.
+* `use`
+
+    * 생략하거나 `true` 만 보낼 수 있습니다. 생략하면 사용 여부는 바뀌지 않습니다.
+    * `null` 은 생략과 같습니다.
+    * `false` 등 그 밖의 값은 400 으로 거절합니다.
+* `permission` 을 보내면 `organizationIdList` 는 보낸 목록으로 통째로 바뀝니다. 생략하면 공개 조직이 모두 삭제됩니다.
+* 히든 프로젝트는 `read`, `register` 를 변경할 수 없습니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 - 요청 본문이 없거나, `use` 에 `true`·`null` 외의 값을 보낸 경우
+    * 401
+    * 403 - 프로젝트 어드민 권한이 없거나, 히든 프로젝트의 `read`/`register` 를 변경하려는 경우
+    * 404 - 존재하지 않는 프로젝트이거나, 지원하지 않는 `service` 인 경우
+    * 500
+
 ## Project > Projects > Workflows
 
 * 프로젝트 업무 상태 관련 API
@@ -1089,10 +1237,6 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
     * registered: 등록 (= 할 일)
     * working: 진행 중
     * closed: 완료
-* 구현 유의사항
-
-    * project-api 응답에선 projectId 가 포함되어 있습니다.
-    * projectId 가 응답에 나가지 않도록 해주세요.
 * HTTP 응답코드
 
     * 200
@@ -1721,13 +1865,14 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
     * 404
     * 500
 
-## Project > Projects > Hooks
+## Project > Projects > Task Hooks
 
-* 프로젝트 Hook 에 관련한 API
+* 업무 Hook 에 관련한 API
+* 프로젝트의 업무에서 발생한 이벤트를 지정한 URL 로 전송합니다.
 
-### POST /project/v1/projects/{project-id}/hooks
+### POST /project/v1/projects/{project-id}/task-hooks
 
-* 프로젝트 Hook 생성
+* 업무 Hook 생성
 
 #### Request
 
@@ -1735,8 +1880,7 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
 
 ```javascript
 {
-    "url": "",
-    "type": "task",              /* task | project (default: task)*/
+    "url": "",                                          /* 필수. 이벤트를 수신할 URL */
     "sendEvents": [ "postCreated", "postCommentCreated", "postTagChanged", "postDueDateChanged", "postWorkflowChanged" ],
     "option": { // Optional.  postCreated, postBodyChanged, postCommentCreated, postCommentUpdated event 에 사용가능
         "body" : {
@@ -1747,17 +1891,16 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
 }
 ```
 
-* `type` 에 따라 sendEvents 설정할 수 있는 event가 다름
+* `sendEvents` 에 사용할 수 있는 이벤트
 
-    * task - postCreated, postTagChanged, postWorkflowChanged, postDueDateChanged, postCommentCreated, postSubjectChanged, postBodyChanged, postUserChanged, postMilestoneChanged, postCommentCreated, postParentChanged, postMoved
-    * project - stateChanged, codeChanged, memberChanged
-* `sendEvents` 에는 필요한 이벤트를 등록
-
+    * postCreated, postTagChanged, postWorkflowChanged, postDueDateChanged, postCommentCreated, postSubjectChanged, postBodyChanged, postUserChanged, postMilestoneChanged, postParentChanged, postMoved
     * 1개 url 이 여러 이벤트를 모두 받는 것이 가능.
+    * 목록에 없는 값은 무시되며, 유효한 이벤트가 하나도 없으면 400 으로 응답합니다.
 * option은 postCreated, postBodyChanged, postCommentCreated, postCommentUpdated 이벤트에 사용 가능
 
     * body.include - true시 hook request body에 body 내용을 포함
     * body.embedInlineImage - true시 인라인 이미지 url을 base64 이미지 형태로 변경 응답
+    * option 을 생략하면 body.include 는 true, body.embedInlineImage 는 false 로 생성됩니다.
 
 #### Response
 
@@ -1779,10 +1922,196 @@ GET /common/v1/streams?size=20 // 최신 20개 내용 조회
 * HTTP 응답코드
 
     * 200
-    * 400
+    * 400 url 이 없거나 형식이 아닌 경우, 유효한 sendEvents 가 없는 경우
+    * 401
+    * 403 프로젝트 관리자가 아닌 경우
+    * 404 project-id 에 해당하는 프로젝트가 없는 경우
+    * 500
+
+### GET /project/v1/projects/{project-id}/task-hooks
+
+* 업무 Hook 목록 조회
+
+#### Request
+
+* 없음
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": [
+        {
+            "id": "",
+            "url": "",
+            "sendEvents": [ "postCreated" ],
+            "active": true,
+            "option": { "body": { "include": false, "embedInlineImage": false } },
+            "createdAt": "2026-10-28T10:00:00+09:00",
+            "updatedAt": "2026-10-28T10:00:00+09:00"
+        }
+    ]
+}
+```
+
+* HTTP 응답코드
+
+    * 200
     * 401
     * 403
+    * 404
     * 500
+
+### GET /project/v1/projects/{project-id}/task-hooks/{task-hook-id}
+
+* 업무 Hook 단건 조회
+
+#### Request
+
+* 없음
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": "",
+        "url": "",
+        "sendEvents": [ "postCreated" ],
+        "active": true,
+        "option": { "body": { "include": false, "embedInlineImage": false } },
+        "createdAt": "2026-10-28T10:00:00+09:00",
+        "updatedAt": "2026-10-28T10:00:00+09:00"
+    }
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 401
+    * 403
+    * 404 task-hook-id 에 해당하는 Hook 이 없는 경우
+    * 500
+
+### DELETE /project/v1/projects/{project-id}/task-hooks/{task-hook-id}
+
+* 업무 Hook 삭제
+
+#### Request
+
+* 없음
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 401
+    * 403
+    * 404 task-hook-id 에 해당하는 Hook 이 없는 경우
+    * 500
+
+## Project > Projects > Project Hooks
+
+* 프로젝트 Hook 에 관련한 API
+* 프로젝트 자체(상태, 코드, 멤버, 서비스 사용 여부)의 변경 이벤트를 지정한 URL 로 전송합니다.
+
+### POST /project/v1/projects/{project-id}/project-hooks
+
+* 프로젝트 Hook 생성
+
+#### Request
+
+* Body
+
+```javascript
+{
+    "url": "",                                          /* 필수. 이벤트를 수신할 URL */
+    "sendEvents": [ "stateChanged", "codeChanged", "memberChanged" ]
+}
+```
+
+* `sendEvents` 에 사용할 수 있는 이벤트
+
+    * stateChanged - 프로젝트 상태 변경 (사용/보관)
+    * codeChanged - 프로젝트 코드 변경
+    * memberChanged - 프로젝트 멤버 변경
+    * driveUseFlagChanged - 프로젝트 드라이브 사용 여부 변경
+    * wikiUseFlagChanged - 프로젝트 위키 사용 여부 변경
+    * 1개 url 이 여러 이벤트를 모두 받는 것이 가능.
+    * 목록에 없는 값은 무시되며, 유효한 이벤트가 하나도 없으면 400 으로 응답합니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": ""
+    }
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 url 이 없거나 형식이 아닌 경우, 유효한 sendEvents 가 없는 경우
+    * 401
+    * 403 프로젝트 관리자가 아닌 경우
+    * 404 project-id 에 해당하는 프로젝트가 없는 경우
+    * 500
+
+### GET /project/v1/projects/{project-id}/project-hooks
+
+* 프로젝트 Hook 목록 조회
+* 요청·응답 형태는 [GET task-hooks](#get-projectv1projectsproject-idtask-hooks) 와 같습니다.
+* 응답에 `option` 이 포함되지만 프로젝트 Hook 에는 적용되지 않으므로 무시하면 됩니다.
+
+### GET /project/v1/projects/{project-id}/project-hooks/{project-hook-id}
+
+* 프로젝트 Hook 단건 조회
+* 요청·응답 형태는 [GET task-hooks/{task-hook-id}](#get-projectv1projectsproject-idtask-hookstask-hook-id) 와 같습니다.
+* 404 project-hook-id 에 해당하는 Hook 이 없는 경우
+
+### DELETE /project/v1/projects/{project-id}/project-hooks/{project-hook-id}
+
+* 프로젝트 Hook 삭제
+* 요청·응답 형태는 [DELETE task-hooks/{task-hook-id}](#delete-projectv1projectsproject-idtask-hookstask-hook-id) 와 같습니다.
+* 404 project-hook-id 에 해당하는 Hook 이 없는 경우
 
 ## Project > Projects > Members
 
@@ -2372,6 +2701,239 @@ interpolation={}            /* true false(default) */
 
 * 업무 관리
 
+### GET /project/v1/posts (Deprecated)
+
+* **Deprecated** — `GET /project/v2/projects/*/posts` 를 사용해 주세요. `projectIds` 를 지정하면 이 API 와 동일하게 동작합니다.
+* 여러 프로젝트의 업무 목록을 한 번에 조회
+* 프로젝트별로 묶지 않고 단일 목록으로 응답합니다. 각 업무의 `project.id` 로 소속 프로젝트를 구분합니다.
+* **조회 범위는 요청자가 멤버인 프로젝트로 제한됩니다.** `projectIds` 에 멤버가 아닌 프로젝트를 넣어도 그 프로젝트의 업무는 응답에 포함되지 않습니다.
+* 멤버가 아닌 프로젝트에서 본인이 담당자·참조자인 업무도 이 API 로는 조회되지 않습니다. 해당 업무는 `GET /project/v1/projects/{project-id}/posts` 로 조회해 주세요.
+* 업무 제목·본문·댓글 등 검색어 필터는 지원하지 않습니다. 제목 검색은 `GET /project/v2/projects/*/posts` 의 `subjects` 를, 그 외 검색은 `GET /project/v1/projects/{project-id}/posts` 를 프로젝트별로 호출해 주세요.
+
+#### Request
+
+* Parameters
+
+```
+# 필수 조건
+    projectIds={projectId},{}                   /* 조회할 프로젝트 ID 목록. 최대 100 개 */
+
+# 페이징 조건
+    page={}                                     /* 기본값 0 */
+    size={}                                     /* 기본값 20, 최댓값 100 */
+
+# 필터 조건
+    postWorkflowClasses={},{}                   /* backlog registered working closed */
+    toMemberIds={organizationMemberId}          /* 특정 멤버가 담당자인 업무 목록 */
+    createdAt={DATE_PATTERN}                    /* 생성시간 기준 필터 */
+    updatedAt={DATE_PATTERN}                    /* 업데이트 기준 필터 */
+    dueAt={DATE_PATTERN}                        /* 만기시간 기준 필터 */
+
+    {DATE_PATTERN} 은 `GET /project/v1/projects/{project-id}/posts` 와 동일합니다.
+
+# 정렬 조건
+    order={}                                    /* postDueAt, postUpdatedAt, createdAt. 역순 정렬은 `-` 를 앞에 붙임 */
+```
+
+* `projectIds` 가 없거나, 비어 있거나, 숫자가 아니거나, 100 개를 초과하면 400 을 응답합니다.
+* 그 외 `GET /project/v1/projects/{project-id}/posts` 의 필터 조건도 같은 값 처리 규칙으로 전달됩니다. 단 `tagIds` `milestoneIds` `postWorkflowIds` `parentPostId` `postNumber` 는 특정 프로젝트 안에서만 의미가 있는 식별자이므로 사용을 권장하지 않습니다.
+
+#### Response
+
+* Body
+
+    * `GET /project/v1/projects/{project-id}/posts` 와 동일한 업무 객체 목록입니다.
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": [{
+        "id": "",                               /* 업무 ID */
+        "subject": "",                          /* 업무 제목 */
+        "project": {
+            "id": "",                           /* 프로젝트 ID */
+            "code": ""                          /* 프로젝트 명칭 */
+        },
+        "taskNumber": "",                       /* projectCode/number */
+        "closed": false,
+        "createdAt": "",
+        "updatedAt": "",
+        "dueDate": "",
+        "dueDateFlag": "",
+        "number": 1,                            /* 업무 번호. 1 부터 시작 */
+        "priority": "",
+        "parent": {                             /* 상위 업무 */
+            "id": "",
+            "number": "",
+            "subject": ""
+        },
+        "workflowClass": "working",             /* registered, working, closed */
+        "workflow": {
+            "id": "",
+            "name": ""
+        },
+        "milestone": {
+            "id": "",
+            "name": ""
+        },
+        "tags": [{
+            "id": ""
+        }],
+        "users": {
+            "from": { "type": "member", "member": { "organizationMemberId": "" } },
+            "to": [{
+                "type": "member",               /* member, emailUser, group */
+                "member": { "organizationMemberId": "" },
+                "workflow": { "id": "", "name": "" }
+            }],
+            "cc": [{
+                "type": "group",
+                "group": {
+                    "projectMemberGroupId": "",
+                    "members": [{ "organizationMemberId": "" }]
+                }
+            }]
+        }
+    }],
+    "totalCount": 10
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400
+    * 401
+    * 403
+    * 500
+
+### GET /project/v2/projects/\*/posts
+
+* 여러 프로젝트의 업무 목록을 한 번에 조회하거나, 요청자가 멤버인 전체 프로젝트에서 업무 제목으로 검색
+* `projectIds` 와 `subjects` 중 하나를 지정합니다.
+
+    * `projectIds` 를 지정하면 `GET /project/v1/posts` 와 동일하게 동작합니다.
+    * `subjects` 를 지정하면 요청자가 멤버인 전체 프로젝트에서 제목으로 검색합니다. 특정 프로젝트로 범위를 좁힐 수 없습니다.
+* 프로젝트별로 묶지 않고 단일 목록으로 응답합니다. 각 업무의 `project.id` 로 소속 프로젝트를 구분합니다.
+* **조회 범위는 요청자가 멤버인 프로젝트로 제한됩니다.** 멤버가 아닌 프로젝트에서 본인이 담당자·참조자인 업무는 조회되지 않습니다.
+* 업무 본문·댓글 등 제목 외 검색어 필터는 지원하지 않습니다.
+
+#### Request
+
+* Parameters
+
+```
+# 필수 조건 (둘 중 하나)
+    projectIds={projectId},{}                   /* 조회할 프로젝트 ID 목록. 최대 100 개 */
+    subjects={}                                 /* 업무 제목 검색어. 요청자가 멤버인 전체 프로젝트에서 검색 */
+
+# 페이징 조건
+    page={}                                     /* 기본값 0 */
+    size={}                                     /* 기본값 20, 최댓값 100 */
+
+# 필터 조건
+    postWorkflowClasses={},{}                   /* backlog registered working closed */
+    toMemberIds={organizationMemberId}          /* 특정 멤버가 담당자인 업무 목록 */
+    createdAt={DATE_PATTERN}                    /* 생성시간 기준 필터 */
+    updatedAt={DATE_PATTERN}                    /* 업데이트 기준 필터. projectIds 모드에서만 사용 */
+    dueAt={DATE_PATTERN}                        /* 만기시간 기준 필터 */
+
+    {DATE_PATTERN} 은 `GET /project/v1/projects/{project-id}/posts` 와 동일합니다.
+
+# 정렬 조건
+    order={}                                    /* postDueAt, postUpdatedAt, createdAt. 역순 정렬은 `-` 를 앞에 붙임 */
+```
+
+* `projectIds` 와 `subjects` 를 함께 지정하거나, 둘 다 없으면 400 을 응답합니다.
+* `projectIds` 가 숫자가 아니거나 100 개를 초과하면 400 을 응답합니다.
+* 경로는 `/project/v2/projects/*/posts` 형태만 허용합니다. `*` 를 인코딩한 `%2A` 를 쓰거나 경로 끝에 `/` 를 붙이면 400 을 응답합니다.
+* 쿼리 값에 `&`(인코딩 `%26`)를 포함하거나, `=` 없는 키(예: `?keyword`)를 보내면 400 을 응답합니다.
+* `projectIds` 모드는 `GET /project/v1/projects/{project-id}/posts` 의 그 외 필터 조건도 같은 값 처리 규칙으로 전달합니다. 단 `tagIds` `milestoneIds` `postWorkflowIds` `parentPostId` `postNumber` 는 특정 프로젝트 안에서만 의미가 있는 식별자이므로 사용을 권장하지 않습니다.
+* `subjects` 모드는 적용되는 필터만 전달합니다.
+
+    * 사용 가능: `page` `size` `order` `postWorkflowClasses` `postWorkflowIds` `workflowIds` `fromMemberIds` `toMemberIds` `ccMemberIds` `tagIds` `milestoneIds` `createdAt` `dueAt` `postNumber` `toMemberSize`
+    * 그중 `tagIds` `milestoneIds` `postWorkflowIds` `workflowIds` `postNumber` 는 특정 프로젝트 안에서만 의미가 있는 식별자이므로 사용을 권장하지 않습니다.
+    * `subject`(단수) `fromEmailAddress` `parentPostId` 는 전달되지 않습니다.
+    * `toMemberSize` 는 `0`(담당자가 없는 업무)만 의미가 있습니다.
+    * 검색어가 `{프로젝트코드}/{업무번호}` 꼴이면 제목이 일치하는 업무와 그 업무 경로에 해당하는 업무를 함께 조회합니다.
+
+#### Response
+
+* Body
+
+    * `GET /project/v1/posts` 와 동일한 업무 객체 목록입니다.
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": [{
+        "id": "",                               /* 업무 ID */
+        "subject": "",                          /* 업무 제목 */
+        "project": {
+            "id": "",                           /* 프로젝트 ID */
+            "code": ""                          /* 프로젝트 명칭 */
+        },
+        "taskNumber": "",                       /* projectCode/number */
+        "closed": false,
+        "createdAt": "",
+        "updatedAt": "",
+        "dueDate": "",
+        "dueDateFlag": "",
+        "number": 1,                            /* 업무 번호. 1 부터 시작 */
+        "priority": "",
+        "parent": {                             /* 상위 업무 */
+            "id": "",
+            "number": "",
+            "subject": ""
+        },
+        "workflowClass": "working",             /* registered, working, closed */
+        "workflow": {
+            "id": "",
+            "name": ""
+        },
+        "milestone": {
+            "id": "",
+            "name": ""
+        },
+        "tags": [{
+            "id": ""
+        }],
+        "users": {
+            "from": { "type": "member", "member": { "organizationMemberId": "" } },
+            "to": [{
+                "type": "member",               /* member, emailUser, group */
+                "member": { "organizationMemberId": "" },
+                "workflow": { "id": "", "name": "" }
+            }],
+            "cc": [{
+                "type": "group",
+                "group": {
+                    "projectMemberGroupId": "",
+                    "members": [{ "organizationMemberId": "" }]
+                }
+            }]
+        }
+    }],
+    "totalCount": 10
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400
+    * 401
+    * 403
+    * 500
+
 ### GET /project/v1/posts/{post-id}
 
 * {project-id} 없이 업무 조회
@@ -2508,7 +3070,7 @@ interpolation={}            /* true false(default) */
         }, {
             "type": "emailUser",
             "emailUser": {
-                "emailAddress": "alencion@alencion.com",
+                "emailAddress": "hong@example.com",
                 "name": "123"
             }
         }],
@@ -3450,6 +4012,8 @@ toMemberSize (업무 담당자 수)
 ### POST /project/v1/projects/{project-id}/posts/{post-id}/logs
 
 * 업무에 댓글을 생성
+* 본문에 멤버·멤버 그룹을 멘션하는 표기와 멘션이 업무의 담당자·참조자를 변경하는 동작은 아래 `댓글 멘션 표기` 절을 참고하세요.
+* 응답의 `body.content` 는 멘션이 재렌더링된 결과입니다.
 
 #### Request
 
@@ -3679,6 +4243,8 @@ toMemberSize (업무 담당자 수)
 * 업무 댓글 수정
 
     * 이메일로 발송된 메일은 수정이 불가능함
+* 본문에 멤버·멤버 그룹을 멘션하는 표기와 그 부작용은 아래 `댓글 멘션 표기` 절을 참고하세요. 수정 시에는 `->` / `->>` 커맨드가 효력이 없습니다.
+* 응답의 `body.content` 는 멘션이 재렌더링된 결과입니다.
 
 #### Request
 
@@ -3745,6 +4311,197 @@ toMemberSize (업무 담당자 수)
     * 403
     * 404
     * 500
+
+### POST /project/v1/posts/logs/fetch
+
+* 여러 업무의 댓글을 한 번에 조회
+* 기준 시각(`createdAt`) 이후에 달린 댓글만 조회할 수 있습니다.
+* 업무별로 묶지 않은 하나의 목록으로 응답합니다.
+
+#### Request
+
+* Parameters:
+
+```
+    page={}             /* 기본값 0 */
+    size={}             /* 기본값 100, 최댓값 100. 100 을 넘으면 100 으로 조정 */
+```
+
+* `page`, `size` 외의 파라미터와 숫자가 아닌 값은 무시합니다.
+* Body:
+
+```javascript
+{
+    "taskIds": ["4447386643478650449", "4422215579538446714"],  /* 필수. 업무 ID 목록. 1~100개. 중복은 제거 */
+    "createdAt": "2026-10-20T09:00:00+09:00~",                  /* 필수. 작성 시각 범위 */
+    "order": "-createdAt"                                       /* createdAt: 오래된것부터
+                                                                   -createdAt: 최근것부터 (기본값) */
+}
+```
+
+* `createdAt` 형식
+
+    * `2026-10-20T09:00:00+09:00~` : 이 시각 이후
+    * `2026-10-20T09:00:00+09:00~2026-10-20T18:00:00+09:00` : 구간
+    * `today` / `thisweek` / `prev-{N}d` / `next-{N}d` : 예약어
+    * 시작 시각은 필수입니다. `~2026-10-20T18:00:00+09:00` 처럼 시작 시각이 없으면 오류입니다.
+    * 시작·끝 시각과 같은 시각에 달린 댓글은 포함하지 않습니다.
+* 읽을 수 없는 업무는 오류 없이 결과에서 제외합니다.
+
+    * 권한이 없거나 존재하지 않는 업무, 삭제된 프로젝트의 업무가 해당합니다.
+    * 읽기 권한 기준은 업무 단건 조회와 같습니다.
+* 댓글만 응답합니다. 업무 이력(event)은 포함하지 않습니다.
+
+#### Response
+
+```javascript
+{
+    "header":{
+        "isSuccessful":true,
+        "resultCode":0,
+        "resultMessage":""
+    },
+    "result":[
+        {
+            "id":"4447390000000000001",                 /* 댓글 ID */
+            "type":"comment",                           /* comment 고정 */
+            "task":{
+                "id":"4447386643478650449",             /* 댓글이 달린 업무 ID */
+                "project":{
+                    "id":"3787724725029315943"          /* 업무가 속한 프로젝트 ID */
+                }
+            },
+            "creator":{
+                "type":"member",
+                "member":{
+                    "organizationMemberId":"4178148724132429664"
+                }
+            },
+            "createdAt":"2026-10-20T10:12:00+09:00",
+            "modifiedAt":"2026-10-20T10:12:00+09:00",
+            "body":{
+                "mimeType":"text/x-markdown",
+                "content":"확인했습니다."
+            },
+            "files":[                                   /* 일반 첨부파일. 없으면 빈 배열 */
+                {
+                    "id":"4447390000000000101",
+                    "name":"보고서.pdf",
+                    "mimeType":"application/pdf",
+                    "size":1024,
+                    "createdAt":"2026-10-20T10:11:00+09:00",
+                    "creator":{
+                        "type":"member",
+                        "member":{
+                            "organizationMemberId":"4178148724132429664"
+                        }
+                    }
+                }
+            ]
+        }
+    ],
+    "totalCount":1                                      /* 조건에 맞는 전체 댓글 수 */
+}
+```
+
+* `creator.type` 이 `member` 면 `member.organizationMemberId` 를, `emailUser`(이메일로 들어온 댓글)면 `emailUser.emailAddress`, `emailUser.name` 을 응답합니다.
+* `createdAt`, `modifiedAt` 은 +09:00 오프셋으로 응답합니다.
+* `(page + 1) * size < totalCount` 이면 다음 페이지가 있습니다.
+* 최근것부터 페이지를 넘기는 사이 새 댓글이 달리면 같은 댓글이 다음 페이지에 다시 나올 수 있습니다. `id` 로 중복을 제거하세요.
+* HTTP 응답코드
+
+    * 200
+    * 400
+
+        * `taskIds` 누락·빈 배열·100개 초과, `createdAt` 누락·형식 오류, `order` 값 오류 (resultCode: -22400008)
+    * 401
+    * 403
+    * 500
+
+### 댓글 멘션 표기
+
+* 댓글 본문(`body.content`)에서 멤버·멤버 그룹을 멘션하는 표기와 그 부작용
+
+#### 멘션 표기 - 마크다운
+
+* `body.mimeType` 이 `text/x-markdown` 인 경우의 표기입니다.
+* 멤버 멘션
+
+```
+[@표시텍스트](dooray://{tenantId}/members/{organizationMemberId})
+```
+
+* 표시텍스트 안의 `[`, `]` 는 `&#91;`, `&#93;` 로 이스케이프합니다.
+* 표시텍스트가 실제 멤버 이름과 달라도 멘션은 성공합니다. 대상 판정은 URL 의 ID 로만 합니다.
+* 호출자와 같은 조직의 활성 멤버만 멘션됩니다. 다른 조직 멤버를 지정하면 멘션이 생성되지 않습니다.
+* 탈퇴 멤버, 봇 계정, 이관된 계정은 활성 멤버가 아니므로 같은 조직이어도 멘션되지 않습니다.
+* 멤버 그룹 멘션
+
+```
+[@프로젝트코드/그룹코드](dooray://{tenantId}/member-groups/{groupId})
+```
+
+* `member-groups` 는 조직 그룹이 아니라 프로젝트 멤버 그룹입니다.
+* **대상 업무와 같은 프로젝트인지는 검증하지 않습니다.** 다른 프로젝트의 그룹을 멘션해도 거부되지 않고, 그 그룹 멤버가 이 업무의 참조자로 추가되며 이 프로젝트의 멤버로도 편입됩니다.
+* 프로젝트 전체를 가리키는 전용 토큰은 없습니다. 프로젝트마다 자동 생성되는 시스템 그룹을 위 형식으로 멘션하며, 이 그룹의 표시텍스트는 `프로젝트코드/all` 입니다.
+
+#### 멘션 표기 - HTML
+
+* `body.mimeType` 이 `text/html` 인 경우의 표기입니다.
+* 멤버 멘션
+
+```
+<a class="mention-member" data-dooray-href="dooray://{tenantId}/members/{id}" data-id="{id}">표시텍스트</a>
+```
+
+* 멤버 그룹 멘션
+
+```
+<a class="mention-group" data-dooray-href="dooray://{tenantId}/member-groups/{id}" data-id="{id}">표시텍스트</a>
+```
+
+* 화면에 렌더링되는 형태를 입력으로도 그대로 받습니다.
+* 표시텍스트가 실제 이름과 달라도 되는 점은 마크다운과 같습니다.
+* XSS 필터에서 보존이 보장되는 속성은 `data-dooray-href`, `data-id`, `target` 입니다.
+
+#### 멘션은 업무의 담당자·참조자를 변경합니다
+
+* 커맨드 없는 순수 멘션은 대상을 해당 업무의 참조자(cc)로 추가합니다.
+* 멘션 앞에 `->` 를 붙이면 업무 담당자를 이 대상으로 전부 교체합니다. 기존 담당자는 참조자로 내려갑니다.
+
+```
+->[@홍길동](dooray://{tenantId}/members/{organizationMemberId}) 확인 부탁합니다.
+```
+
+* 멘션 앞에 `->>` 를 붙이면 기존 담당자를 유지한 채 담당자를 추가합니다.
+
+```
+->>[@홍길동](dooray://{tenantId}/members/{organizationMemberId}) 같이 봐주세요.
+```
+
+* `->`, `->>` 문자열은 저장 본문에서 제거되지 않습니다.
+* `->`, `->>` 는 댓글 생성에만 적용됩니다. 댓글 수정에서는 두 커맨드가 일반 멘션과 동일하게 처리되어, 담당자는 바뀌지 않고 참조자만 추가됩니다.
+* 프로젝트 멤버가 아닌 조직 멤버를 멘션하면 대상이 해당 프로젝트의 멤버(`TASKUSER` 역할)로 자동 편입됩니다. 프로젝트 멤버 목록 조회 결과가 바뀝니다.
+* 업무를 변경하지 않고 알림만 보내려는 용도에는 멘션이 적절하지 않을 수 있습니다.
+
+#### 알림
+
+* 알림 후보는 업무의 담당자, 참조자, 등록자와 본문에서 추출한 멘션 대상이며, 실제 수신 여부는 각자의 알림 설정에 따라 갈립니다.
+* 댓글 작성자 본인은 항상 제외됩니다.
+* 참조자는 기본 설정에서 댓글 알림이 비활성이므로, 그 댓글에서 멘션되지 않으면 수신하지 않습니다. 담당자와 등록자는 기본 활성입니다.
+* 이메일 유저와 탈퇴한 멤버는 대상에서 제외됩니다.
+* 담당자·참조자가 받는 알림과 종류가 같습니다. 멘션 전용 알림은 없습니다.
+* 댓글 생성 시에는 `->` / `->>` 로 담당자가 변경되어도 담당자 지정 알림이 발송되지 않습니다.
+* 댓글 수정 시에 멘션으로 참조자가 새로 추가되면, 그 대상에게 업무 추가 알림이 발송됩니다.
+
+#### 조회 시 동작
+
+* 댓글 조회 응답의 `body.content` 는 저장된 원문이 아니라 재렌더링된 결과입니다.
+* 멘션의 표시 이름은 현재 멤버 이름으로 갱신됩니다.
+* 링크 URL 뒤에 `member`, `owner`, `admin`, `me` 같은 힌트가 붙어 나올 수 있습니다. 조회하는 사용자 기준으로 서버가 채우는 표시용 값이며 안정된 계약이 아닙니다. 요청 본문에 넣는 입력 규격도 아닙니다.
+* **본인이 멘션되었는지는 힌트로 판단하지 말고, `dooray://{tenantId}/members/{id}` 의 ID 를 파싱해 본인 ID 와 비교해야 합니다.**
+* 멘션 대상을 지정하는 요청 필드는 없습니다. 멘션 여부는 본문 파싱으로만 구분합니다.
+* 응답의 `mailUsers.to` / `mailUsers.cc` 는 메일로 주고받은 댓글의 메일 수신자이며 멘션과는 무관합니다.
 
 ## Project > 업무 Hook 형태
 
@@ -4500,7 +5257,7 @@ organizationMemberId / emailAddress
         }, {
             "type": "emailUser",
             "emailUser": {
-                "emailAddress": "hyde@nhnent.com",
+                "emailAddress": "hong@example.com",
                 "name": ""
             }
         }],
@@ -4536,7 +5293,8 @@ organizationMemberId / emailAddress
         }],
         "busy": true,                       /* true: 바쁨, false: 한가함 표시 */
         "class": "public"                   /* pubilc: 공개, private: 비공개 */
-    }
+    },
+    "sendMail": true                        /* 생략 시 true. false 면 참석자에게 초대 메일을 보내지 않음 */
 }
 ```
 
@@ -4643,6 +5401,7 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
             },
             "users": {                          /* 일정 목록 응답에는 users 포함되지 않음 */
             },
+            "hasOtherAttendees": true,          /* 등록자 본인 외에 다른 참석자가 있으면 true */
             "me": {
                 "type": "member",
                 "member": {
@@ -4691,8 +5450,8 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
         },
         /* 프로젝트 캘린더의 업무 (추후 제공 예정) */
         {
-            "id": "3234234",                        /* post-id 를 응답 */
-            "masterScheduleId": "3234234",          /* post-id 를 응답 */
+            "id": "3234234",                        /* 업무 ID */
+            "masterScheduleId": "3234234",          /* 업무 ID */
             "calendar": {
                 "id": "3",
                 "name": "개발프로젝트"
@@ -4710,8 +5469,7 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
             "createdAt": "2014-10-18T09:30:00+09:00",
             "updatedAt": "2014-10-28T09:30:00+09:00",
             "category": "post",
-            "users": null,                          /* users 정보는 필요한 경우에, detailUrl 을 내용을 확인하도록 함. */
-                                                    /* 업무의 users 의 상태는, "참석, 미정, 불참"의 정보가 아니라서, 캘린더 목록에서는 의미가 없음. */
+            "users": null,
             "tenant": {
                 "id": ""                            /* 테넌트 ID */
             },
@@ -4721,8 +5479,8 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
 
         // 프로젝트 캘린더의 단계 (추후 제공 예정)
         {
-            "id": "12",                             /* milestone-id 를 응답 */
-            "masterScheduleId": "12",               /* milestone-id 를 응답 */
+            "id": "12",                             /* 단계(마일스톤) ID */
+            "masterScheduleId": "12",               /* 단계(마일스톤) ID */
             "calendar": {
                 "id": "3",
                 "name": "개발프로젝트"
@@ -4751,6 +5509,8 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
 }
 ```
 
+* `hasOtherAttendees` 는 수락/거절 상태와 무관하게 참석자 존재 여부만 나타냅니다. 같은 이메일 주소로 중복 등록된 참석자는 한 명으로 셉니다.
+* `hasOtherAttendees` 는 일정 목록 응답과 구독 캘린더의 일정 상세 응답에 포함됩니다. 그 밖의 일정 상세 응답과, 공유 캘린더의 `일정 유무만 보기` 권한에서는 포함되지 않습니다.
 * HTTP 응답코드
 
     * 200
@@ -4816,7 +5576,7 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
                     "emailAddress": ""
                 },
                 "status": "accepted"                        /* accepted|declined|tentative|not_confirmed */
-                                                            /* post인 경우 기본 accepted 상태로 정의 */
+                                                            /* 업무인 경우 항상 accepted */
 
             }],
             "cc": [{
@@ -4827,12 +5587,12 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
                         "emailAddress": ""
                     },
                     "status": "accepted"                    /* accepted|declined|tentative|not_confirmed */
-                                                            /* post인 경우 기본 accepted 상태로 정의 */
+                                                            /* 업무인 경우 항상 accepted */
                 },
                 {
                     "type": "emailUser",
                     "emailUser": {
-                        "emailAddress": "jordan@nhn.com",
+                        "emailAddress": "kim@example.com",
                         "name": ""
                     },
                     "status": "accepted"
@@ -4898,7 +5658,7 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
         }, {
             "type": "emailUser",
             "emailUser": {
-                "emailAddress": "hyde@nhnent.com",
+                "emailAddress": "hong@example.com",
                 "name": "홍길동"
             }
         }],
@@ -4934,7 +5694,8 @@ wholeDayFlag 가 `true` 인 경우, `startdAt`, `endedAt` 포맷은 다음과 �
         }],
         "busy": true,                       /* true: 바쁨, false: 한가함 표시 */
         "class": "public"                   /* pubilc: 공개, private: 비공개 */
-    }
+    },
+    "sendMail": true                        /* 생략 시 true. false 면 참석자에게 초대·변경·취소 메일을 보내지 않음 */
 }
 ```
 
@@ -5014,6 +5775,55 @@ curl --location 'https://api.dooray.com/calendar/v1/calendars/321679732717818141
     * 200
     * 401
     * 403
+
+### POST /calendar/v1/calendars/{calendar-id}/events/{event-id}/set-status
+
+* 이벤트 참석 응답(참석 상태)을 변경
+* 변경 대상은 인증 토큰 사용자 본인입니다. 단, 호출자가 `{calendar-id}` 의 대리인으로 지정되어 있으면 그 캘린더 소유자의 참석 상태가 변경됩니다.
+* 그 밖의 참석자 상태는 변경할 수 없습니다. 요청 본문에 대상을 지정하는 필드가 없습니다.
+* **변경 대상이 해당 일정의 담당자(to) 또는 참조자(cc)가 아니면 403 을 응답합니다.** 일정을 만들기만 하고 참석자에 포함되지 않은 등록자는 이 API 를 사용할 수 없습니다.
+* `{event-id}` 는 이벤트 조회 응답의 `id` 를 그대로 사용합니다.
+* **반복 이벤트의 적용 범위는 해당 회차가 개별 수정되었는지에 따라 달라집니다.** 범위를 지정하는 파라미터는 없습니다.
+
+    * `개별 수정` 은 그 회차만 따로 편집해 반복 시리즈와 별개의 일정 데이터가 생긴 상태입니다.
+    * 개별 수정되지 않은 회차에 응답하면 반복 시리즈 전체에 적용됩니다.
+    * 개별 수정된 회차에 응답하면 그 회차에만 적용됩니다.
+    * 회차 단위로 응답하려면 먼저 그 회차를 개별 수정해 주세요.
+* 참석 상태가 실제로 바뀐 경우에만 일정 등록자에게 응답 메일이 발송됩니다. 같은 상태를 다시 요청하면 발송되지 않습니다.
+
+#### Request
+
+* Body
+
+```javascript
+{
+    "status": "accepted"                /* accepted 참석, declined 불참, tentative 미정 */
+}
+```
+
+* 위 필드 외에는 무시됩니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400
+    * 401
+    * 403 변경 대상이 해당 일정의 담당자 또는 참조자가 아닌 경우
 
 ## Calendar > Busy Hours
 
@@ -5126,10 +5936,7 @@ curl --location 'https://api.dooray.com/calendar/v1/calendars/321679732717818141
 
     * 프로젝트 상태가 active 또는 archived 인 프로젝트 드라이브 목록요청
     * state 종류는 다음과 같음: active\|archived\|deleted
-* NOTES
-
-    * type, scope, state 는 프로젝트 필터링의 맥락을 차용
-    * 쓰기만 공개 프로젝트 드라이브는 우선 열지 않음
+* 쓰기만 공개된 프로젝트의 드라이브는 조회되지 않습니다.
 
 ##### 요청 예제
 
@@ -5767,7 +6574,7 @@ size={}
     * 401
     * 403
     * 404
-    * 409 copy 에서 409 나올 수 있는 지 코드 확인 필요
+    * 409
     * 500
 
 ### POST /drive/v1/drives/{drive-id}/files/{file-id}/move
@@ -5813,7 +6620,7 @@ size={}
     * 401
     * 403
     * 404
-    * 409 move 에서 409 나올 수 있는 지 코드 확인 필요
+    * 409
     * 500
 
 ## Drive > Drives > Files > SharedLinks
@@ -6004,6 +6811,433 @@ size={}
     * 403
     * 404
     * 500
+
+## Drive > Webhooks
+
+* 드라이브 Hook 에 관련한 API
+* 드라이브(프로젝트)에서 발생한 이벤트를 지정한 URL 로 전송합니다.
+* `project-id` 는 드라이브가 속한 프로젝트의 id 입니다.
+* 조회(목록/단건)는 드라이브에 접근할 수 있는 사용자(멤버 및 프로젝트 공개 권한 보유자), 생성/수정/삭제는 드라이브 관리자만 가능합니다.
+
+    * 조회 응답에는 Hook `url` 이 그대로 포함됩니다.
+* `project-id`, `drive-hook-id` 는 숫자만 허용하며, 그 외 값은 400 으로 응답합니다.
+
+### POST /project/v1/projects/{project-id}/drive-hooks
+
+* 드라이브 Hook 생성
+
+#### Request
+
+* Body
+
+```javascript
+{
+    "url": "",                                          /* 필수. 이벤트를 수신할 URL. http/https 이고 host 가 있는 형식 */
+    "slackChannel": "",                                 /* Optional. 저장만 되며 발송 메시지에는 포함되지 않음 */
+    "eventTypes": [ "fileCreated", "folderCreated" ],   /* 필수. 수신할 이벤트 목록. 1개 이상 */
+    "messageType": "dooray",                            /* 필수. dooray | slack */
+    "enabled": true                                     /* Optional. 미지정시 false (Hook 이 비활성 상태로 생성됨) */
+}
+```
+
+* `eventTypes` 에 사용할 수 있는 이벤트는 [Drive > 드라이브 Hook 형태 > 이벤트 타입](#이벤트-타입) 표의 38종입니다.
+
+    * 1개 url 이 여러 이벤트를 모두 받는 것이 가능.
+    * 목록에 없는 값은 사용할 수 없습니다.
+* `url` 은 scheme 이 `http` 또는 `https` 이고 host 가 있는 형식만 허용합니다.
+* `messageType` 은 Hook 으로 전송되는 메시지의 포맷
+
+    * dooray - Dooray! 형식
+    * slack - Slack incoming webhook 형식
+    * 형식별 상세한 메시지 형태는 [Drive > 드라이브 Hook 형태](#drive--드라이브-hook-형태) 참고
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": ""                                        /* 생성된 drive-hook-id */
+    }
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 url/eventTypes/messageType 이 없거나 url 형식이 잘못된 경우
+    * 500 eventTypes/messageType 에 허용하지 않는 값을 넣거나, enabled 가 boolean 이 아니거나, JSON 형식이 잘못된 경우
+    * 401
+    * 403 드라이브 관리자가 아니거나, 드라이브에 접근할 수 없거나, 보관된 드라이브인 경우
+    * 404 project-id 에 해당하는 드라이브가 없는 경우
+    * 429
+    * 500
+
+### GET /project/v1/projects/{project-id}/drive-hooks
+
+* 드라이브 Hook 목록 조회
+
+#### Request
+
+* Query
+
+```
+enabled={}      /* Optional. true | false. 미지정시 전체 */
+page={}         /* 기본값: 0 */
+size={}         /* 기본값: 100, 최대값: 100 */
+```
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": [
+        {
+            "id": "",                                   /* drive-hook-id */
+            "url": "https://example.com/hook",
+            "slackChannel": null,
+            "eventTypes": [ "fileCreated", "folderCreated" ],
+            "messageType": "dooray",                    /* dooray | slack */
+            "enabled": true,
+            "createOrganizationMemberId": "",           /* 생성한 멤버 ID */
+            "createdAt": "2026-10-28T10:00:00+09:00",   /* 생성 날짜시간 ISO8601 */
+            "updateOrganizationMemberId": "",           /* 마지막으로 수정한 멤버 ID */
+            "updatedAt": "2026-10-28T10:00:00+09:00"    /* 수정 날짜시간 ISO8601 */
+        }
+    ],
+    "totalCount": 1                                     /* 필터 조건에 맞는 전체 Hook 수 */
+}
+```
+
+* 모든 ID 는 문자열로 내려갑니다.
+* HTTP 응답코드
+
+    * 200
+    * 400 size 가 100 을 넘거나 숫자가 아닌 경우
+    * 401
+    * 403
+    * 404 project-id 에 해당하는 드라이브가 없는 경우
+    * 429
+    * 500 enabled 가 true/false 가 아닌 경우
+
+### GET /project/v1/projects/{project-id}/drive-hooks/{drive-hook-id}
+
+* 드라이브 Hook 단건 조회
+
+#### Request
+
+* 없음
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": "",
+        "url": "https://example.com/hook",
+        "slackChannel": null,
+        "eventTypes": [ "fileCreated", "folderCreated" ],
+        "messageType": "dooray",
+        "enabled": true,
+        "createOrganizationMemberId": "",
+        "createdAt": "2026-10-28T10:00:00+09:00",
+        "updateOrganizationMemberId": "",
+        "updatedAt": "2026-10-28T10:00:00+09:00"
+    }
+}
+```
+
+* 필드는 목록 조회 항목과 같습니다.
+* HTTP 응답코드
+
+    * 200
+    * 401
+    * 403
+    * 404 project-id 에 해당하는 드라이브가 없거나, drive-hook-id 에 해당하는 Hook 이 없는 경우
+    * 429
+    * 500
+
+### PUT /project/v1/projects/{project-id}/drive-hooks/{drive-hook-id}
+
+* 드라이브 Hook 수정
+* 전체 필드를 교체합니다. 생략한 Optional 필드는 기본값(`enabled` 는 false, `slackChannel` 은 null)으로 덮어씁니다.
+
+#### Request
+
+* Body
+
+```javascript
+{
+    "url": "",                                          /* 필수. http/https 이고 host 가 있는 형식 */
+    "slackChannel": "",                                 /* Optional */
+    "eventTypes": [ "fileMoved" ],                      /* 필수. 1개 이상 */
+    "messageType": "slack",                             /* 필수. dooray | slack */
+    "enabled": true                                     /* Optional. 미지정시 false */
+}
+```
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 url/eventTypes/messageType 이 없거나 url 형식이 잘못된 경우
+    * 500 eventTypes/messageType 에 허용하지 않는 값을 넣거나, enabled 가 boolean 이 아니거나, JSON 형식이 잘못된 경우
+    * 401
+    * 403 드라이브 관리자가 아니거나, 드라이브에 접근할 수 없거나, 보관된 드라이브인 경우
+    * 404 project-id 에 해당하는 드라이브가 없거나, drive-hook-id 에 해당하는 Hook 이 없는 경우
+    * 429
+    * 500
+
+### DELETE /project/v1/projects/{project-id}/drive-hooks/{drive-hook-id}
+
+* 드라이브 Hook 삭제
+
+#### Request
+
+* 없음
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 401
+    * 403 드라이브 관리자가 아니거나, 드라이브에 접근할 수 없거나, 보관된 드라이브인 경우
+    * 404 project-id 에 해당하는 드라이브가 없거나, drive-hook-id 에 해당하는 Hook 이 없는 경우
+    * 429
+    * 500
+
+## Drive > 드라이브 Hook 형태
+
+* 드라이브 Hook 등록 후, 드라이브에서 이벤트가 발생했을 때 등록한 URL 로 발송되는 메시지 형태
+* 발송 방식
+
+    * Method: POST
+    * Header: `Content-Type: application/json`
+* Hook 생성시 지정한 `messageType` 에 따라 body 형태가 다름
+
+    * dooray - Dooray! 형식
+    * slack - Slack incoming webhook 형식
+
+### 이벤트 타입
+
+| `webhookType` | 설명 | 비고 |
+| ----------- | --- | --- |
+| fileCreated | 파일 생성 |  |
+| fileRenamed | 파일 이름 변경 |  |
+| fileUpdated | 파일 수정 |  |
+| fileMoved | 파일 이동 | 다른 드라이브로 이동하면 원본/대상 드라이브 양쪽으로 각각 1건 발송 (`moveType`) |
+| fileTrashed | 파일 휴지통 이동 |  |
+| fileCopied | 파일 복사 |  |
+| fileRestored | 파일 복원 |  |
+| fileVersionRestored | 파일 버전 복원 |  |
+| fileVersionDeleted | 파일 버전 삭제 |  |
+| filePermanentlyDeleted | 파일 완전 삭제 |  |
+| fileLocked | 파일 잠금 |  |
+| fileUnlocked | 파일 잠금 해제 |  |
+| fileUserAdded | 파일 담당자 추가 |  |
+| fileUserChanged | 파일 담당자 변경 |  |
+| fileUserRemoved | 파일 담당자 삭제 |  |
+| fileCcUserAdded | 파일 참조자 추가 |  |
+| fileCcUserChanged | 파일 참조자 변경 |  |
+| fileCcUserRemoved | 파일 참조자 삭제 |  |
+| fileTagAdded | 파일 태그 추가 |  |
+| fileTagRemoved | 파일 태그 삭제 |  |
+| folderCreated | 폴더 생성 |  |
+| folderRenamed | 폴더 이름 변경 |  |
+| folderMoved | 폴더 이동 | 다른 드라이브로 이동하면 원본/대상 드라이브 양쪽으로 각각 1건 발송 (`moveType`) |
+| folderTrashed | 폴더 휴지통 이동 |  |
+| folderRestored | 폴더 복원 |  |
+| folderCopied | 폴더 복사 |  |
+| folderFilesAdded | 폴더에 파일 추가 |  |
+| folderRestrictionEnabled | 폴더 접근 제한 설정 |  |
+| folderRestrictionDisabled | 폴더 접근 제한 해제 |  |
+| folderAdminAdded | 폴더 관리자 추가 |  |
+| folderAdminChanged | 폴더 관리자 변경 |  |
+| folderAdminRemoved | 폴더 관리자 삭제 |  |
+| folderMemberAdded | 폴더 멤버 추가 |  |
+| folderMemberChanged | 폴더 멤버 변경 |  |
+| folderMemberRemoved | 폴더 멤버 삭제 |  |
+| sharedLinkCreated | 공유 링크 생성 |  |
+| sharedLinkUpdated | 공유 링크 수정 |  |
+| sharedLinkDeleted | 공유 링크 삭제 |  |
+
+### dooray 형식
+
+#### 전체 스키마
+
+```javascript
+{
+    "webhookType": "fileMoved",                                 /* 이벤트 타입 */
+    "titleLink": "https://{domain}/drive/{drive-id}/{file-id}", /* 대상 파일/폴더로 이동하는 링크. 만들 수 없으면 없음 */
+    "version": 2,                                               /* hook message format version */
+    "tenant": {                                                 /* 드라이브가 속한 테넌트 */
+        "id": "1000"                                            /* 테넌트 ID */
+    },
+    "project": {                                                /* 드라이브가 속한 프로젝트 */
+        "id": "2000",                                           /* 프로젝트 ID */
+        "code": "DRIVE"                                         /* 프로젝트 코드 */
+    },
+    "file": {                                                   /* 대상이 파일인 이벤트에만 있음 */
+        "id": "3000",                                           /* 파일 ID */
+        "name": "설계서.pdf"                                      /* 파일 이름. 제한 폴더 하위면 마스킹 */
+    },
+    "folder": {                                                 /* 대상이 폴더인 이벤트에만 있음 */
+        "id": "4000",                                           /* 폴더 ID */
+        "name": "Restricted 3"                                  /* 폴더 이름. 제한 폴더(또는 하위)면 마스킹 */
+    },
+    "source": {                                                 /* 이벤트 생성자 정보. 시스템 이벤트(자동 삭제 등)면 없음 */
+        "type": "member",                                       /* member 고정 */
+        "member": {
+            "id": "10",                                         /* 멤버 ID */
+            "name": "홍길동",                                     /* 멤버 이름 */
+            "userCode": "hong",                                 /* 멤버 아이디 */
+            "emailAddress": "hong@example.com"                  /* 멤버 이메일 주소 */
+        }
+    },
+    "moveType": "out"                                           /* 다른 드라이브로 이동한 경우에만 있음. out | in */
+}
+```
+
+* 모든 ID 는 문자열로 내려갑니다. `version` 만 숫자입니다.
+* `titleLink`, `file`, `folder`, `source`, `moveType` 은 값이 없으면 **키 자체가 내려가지 않습니다.**
+* 스펙에 명시되지 않은 추가 필드가 내려올 수 있으므로, 클라이언트에서는 무시해야 합니다.
+
+#### moveType 규칙
+
+* `fileMoved`, `folderMoved` 에서 다른 드라이브로 이동한 경우에만 포함됩니다. 같은 드라이브 안의 이동에는 없습니다.
+
+    * `out` - 원본 드라이브의 Hook 으로 발송
+    * `in` - 대상 드라이브의 Hook 으로 발송
+* `out` 의 `titleLink` 는 원본 드라이브 기준 링크입니다.
+* `project` 는 각 Hook 이 등록된 드라이브의 프로젝트입니다.
+
+#### 파일 생성 (fileCreated)
+
+```javascript
+{
+    "webhookType": "fileCreated",
+    "titleLink": "https://example.dooray.com/drive/5000/3000",
+    "version": 2,
+    "tenant": { "id": "1000" },
+    "project": { "id": "2000", "code": "DRIVE" },
+    "file": { "id": "3000", "name": "설계서.pdf" },
+    "source": {
+        "type": "member",
+        "member": { "id": "10", "name": "홍길동", "userCode": "hong", "emailAddress": "hong@example.com" }
+    }
+}
+```
+
+#### 다른 드라이브로 폴더 이동 (folderMoved, 원본 드라이브)
+
+```javascript
+{
+    "webhookType": "folderMoved",
+    "titleLink": "https://example.dooray.com/drive/5000/4000",
+    "version": 2,
+    "tenant": { "id": "1000" },
+    "project": { "id": "2000", "code": "DRIVE" },
+    "folder": { "id": "4000", "name": "회의록" },
+    "source": {
+        "type": "member",
+        "member": { "id": "10", "name": "홍길동", "userCode": "hong", "emailAddress": "hong@example.com" }
+    },
+    "moveType": "out"
+}
+```
+
+### slack 형식
+
+* Hook 생성시 `messageType` 을 `slack` 으로 지정한 경우, Slack incoming webhook 형식으로 발송됩니다.
+
+```javascript
+{
+    "text": "File Created",                                     /* 이벤트 타입별 메시지. 아래 표 참고 */
+    "attachments": [{
+        "color": "#36a64f",                                     /* 고정값 */
+        "title": "DRIVE | 설계서.pdf",                             /* "{프로젝트 코드} | {파일/폴더 이름}" */
+        "text": "Added file: 설계서.pdf",                          /* 이벤트 타입별로 다름. 아래 표 참고 */
+        "footer": "Dooray!",                                    /* 고정값 */
+        "author_name": "홍길동, hong@example.com",                /* "{이벤트 생성자 이름}, {이메일 주소}". 시스템 이벤트면 "SYSTEM" */
+        "title_link": "https://example.dooray.com/drive/5000/3000"  /* dooray 형식의 titleLink 와 동일. 만들 수 없으면 null */
+    }],
+    "icon_url": "https://dooray.com/static_images/icon/dooray.png"
+}
+```
+
+* `{이름}` 은 대상 파일/폴더의 이름이며, 제한 폴더 마스킹이 적용된 값입니다.
+
+| `webhookType` | `text` | `attachments[0].text` |
+| ----------- | ---- | ------------------- |
+| fileCreated | File Created | `Added file: {이름}` |
+| fileRenamed | File Renamed | `Renamed file: {이름}` |
+| fileUpdated | File Updated | `Updated file: {이름}` |
+| fileMoved | File Moved | `Moved file: {이름}` |
+| fileTrashed | File Trashed | `Trashed file: {이름}` |
+| fileCopied | File Copied | `Copied file: {이름}` |
+| fileRestored | File Restored | `Restored file: {이름}` |
+| fileVersionRestored | File Version Restored | `Restored file version: {이름}` |
+| fileVersionDeleted | File Version Deleted | `Deleted file version: {이름}` |
+| filePermanentlyDeleted | File Permanently Deleted | `Permanently deleted file: {이름}` |
+| folderCreated | Folder Created | `Added folder: {이름}` |
+| folderRenamed | Folder Renamed | `Renamed folder: {이름}` |
+| folderMoved | Folder Moved | `Moved folder: {이름}` |
+| folderTrashed | Folder Trashed | `Trashed folder: {이름}` |
+| folderRestored | Folder Restored | `Restored folder: {이름}` |
+| 그 외 | 이벤트별 영문 메시지 (예: `File Locked`, `Shared Link Created`, `Folder Member Added`) | `{text}: {이름}` (예: `File Locked: 설계서.pdf`) |
+
+### 참고
+
+* 드라이브 Hook 은 best-effort 알림입니다. 발송에 실패한 메시지는 재발송하지 않습니다.
+* 해당 드라이브에 그 이벤트를 구독 중인 활성 Hook 이 없으면 발송하지 않습니다.
 
 ## Wiki > Pages
 
@@ -6561,6 +7795,8 @@ size={}
 `{pageId}` 에 해당하는 위키 페이지에 댓글을 추가합니다.
 content 형식은 `text/x-markdown`(마크다운) 형식만 제공합니다.
 
+* 본문에 멤버를 멘션하는 표기와 그 부작용은 아래 `멘션 표기` 절을 참고하세요.
+
 #### Request
 
 * Body
@@ -6718,6 +7954,8 @@ page={}             /* 기본값: 0 */
 
 `commentId` 에 해당하는 댓글 내용 변경
 
+* 본문에 멤버를 멘션하는 표기와 그 부작용은 아래 `멘션 표기` 절을 참고하세요. 수정 시에도 등록과 동일하게 멘션 대상이 페이지 참조자로 추가됩니다.
+
 #### Request
 
 * Body
@@ -6787,6 +8025,148 @@ page={}             /* 기본값: 0 */
     * 403
     * 404
     * 500
+
+### POST /wiki/v1/pages/comments/fetch
+
+여러 위키 페이지의 댓글을 한 번에 조회합니다.
+
+* 기준 시각(`createdAt`) 이후에 달린 댓글만 조회할 수 있습니다.
+* 페이지별로 묶지 않은 하나의 목록으로 응답합니다.
+* 페이지 댓글만 응답합니다.
+
+#### Request
+
+* parameter
+
+```
+size={}             /* 기본값: 100, 최대값: 100. 100 을 넘으면 100 으로 조정 */
+page={}             /* 기본값: 0 */
+```
+
+* Body
+
+```javascript
+{
+    "pageIds": ["4160398149589957545", "4160398149589957546"], // 필수. 위키 페이지 ID 목록. 1~100개. 중복은 제거
+    "createdAt": "2026-10-20T09:00:00+09:00~", // 필수. 작성 시각 범위
+    "order": "-createdAt" // createdAt: 오래된순, -createdAt: 최신순 (기본값)
+}
+```
+
+* `createdAt` 형식
+
+    * `2026-10-20T09:00:00+09:00~` : 이 시각 이후
+    * `2026-10-20T09:00:00+09:00~2026-10-20T18:00:00+09:00` : 구간
+    * `today` / `thisweek` / `prev-{N}d` : 예약어 (요청자 시간대 기준)
+    * 시작 시각은 필수입니다. `~2026-10-20T18:00:00+09:00` 처럼 시작 시각이 없으면 오류입니다.
+    * 시작·끝 시각과 같은 시각에 달린 댓글은 포함하지 않습니다.
+* 읽을 수 없는 페이지는 오류 없이 결과에서 제외합니다.
+
+    * 권한이 없거나 존재하지 않는 페이지, 삭제된 페이지, 비활성·삭제된 위키의 페이지가 해당합니다.
+    * 읽기 권한 기준은 페이지 단건 조회와 같습니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "resultCode": 0,
+        "resultMessage": "",
+        "isSuccessful": true
+    },
+    "result": [ // 배열
+        {
+            "id": "4447390000000000001", // 위키 댓글 두레이 ID
+            "page": {
+                "id": "4160398149589957545", // 댓글이 달린 위키 페이지 두레이 ID
+                "wiki": {
+                    "id": "3787724725101234567", // 페이지가 속한 위키 두레이 ID
+                    "projectId": "3787724725029315943" // 위키의 프로젝트 두레이 ID
+                }
+            },
+            "creator": {
+                "type": "member", // member 고정
+                "member": {
+                    "organizationMemberId": "4178148724132429664" // 댓글 생성자의 두레이 ID
+                }
+            },
+            "createdAt": "2026-10-20T10:12:00+09:00", // 위키 댓글 생성일자 ISO8601 형식
+            "modifiedAt": "2026-10-20T10:12:00+09:00", // 위키 댓글 수정일자 ISO8601 형식
+            "body": {
+                "mimeType": "text/x-markdown", // 고정 댓글 본문 형식 text/x-markdown
+                "content": "확인했습니다." // 댓글 본문
+            },
+            "files": [ // 일반 첨부파일. 없으면 빈 배열
+                {
+                    "id": "4447390000000000101",
+                    "name": "보고서.pdf",
+                    "mimeType": "application/pdf",
+                    "size": 1024,
+                    "createdAt": "2026-10-20T10:11:00+09:00",
+                    "creator": {
+                        "type": "member",
+                        "member": {
+                            "organizationMemberId": "4178148724132429664"
+                        }
+                    }
+                }
+            ]
+        }
+        //, ...
+    ],
+    "totalCount": 1 // 조건에 맞는 전체 댓글 수
+}
+```
+
+* `createdAt`, `modifiedAt` 은 요청자 시간대 오프셋으로 응답합니다.
+* `(page + 1) * size < totalCount` 이면 다음 페이지가 있습니다.
+* 최신순으로 페이지를 넘기는 사이 새 댓글이 달리면 같은 댓글이 다음 페이지에 다시 나올 수 있습니다. `id` 로 중복을 제거하세요.
+* HTTP 응답 코드
+
+    * 200
+    * 400
+
+        * `pageIds` 누락·빈 배열·100개 초과, `createdAt` 누락·형식 오류, `order` 값 오류 (resultCode: -16400001)
+    * 401
+    * 403
+    * 500
+
+### 멘션 표기
+
+* 댓글 본문에서 멤버를 멘션하는 표기와 그 부작용
+* 멘션 토큰 자체는 업무 댓글과 같습니다. 표기와 이스케이프 규칙은 `Project > Projects > Posts > Logs` 의 `댓글 멘션 표기` 절을 참고하세요.
+* 아래 네 가지가 업무 댓글과 다릅니다.
+
+#### HTML 입력은 지원하지 않습니다
+
+* 요청 본문에 `mimeType` 을 지정할 수 없으며, 본문은 항상 마크다운(`text/x-markdown`)으로 처리됩니다.
+* `"mimeType": "text/html"` 을 보내도 오류가 아니라 무시됩니다.
+
+#### 그룹 멘션은 효력이 없습니다
+
+* 위키 댓글은 멤버 멘션만 사용합니다.
+* 그룹을 멘션해도 참조자 추가도, 알림도 발생하지 않습니다.
+
+#### 멘션은 페이지 참조자를 추가합니다
+
+* 멤버를 멘션하면 대상이 위키 페이지의 참조자로 자동 추가됩니다.
+* 해당 위키의 멤버가 아니던 대상은 `PAGE_USER` 역할의 위키 멤버로 신규 생성됩니다.
+* 정보차단벽으로 차단된 멤버를 멘션하면 댓글이 저장되기 전에 검사가 실패하여 댓글 등록 자체가 실패합니다.
+
+#### `->` / `->>` 커맨드는 효력이 없습니다
+
+* 위키에는 담당자 개념이 없어 커맨드를 해석하지 않습니다. `->`, `->>` 문자열은 본문에 그대로 남고, 대상은 일반 멘션과 동일하게 처리됩니다.
+
+#### 알림
+
+* 알림 후보는 기존 페이지 참조자, 멘션된 멤버, 페이지 최초 생성자입니다.
+* 각자의 개인 알림 설정에 따라 걸러지며, 댓글 작성자 본인은 제외됩니다.
+
+#### 조회 시 동작
+
+* 조회 응답의 `body.content` 가 재렌더링되어 반환되는 동작은 업무 댓글과 같습니다.
 
 ## Wiki > Pages > SharedLinks
 
@@ -7053,6 +8433,7 @@ page={}             /* 기본값: 0 */
 
 * 위키 Hook 에 관련한 API
 * 위키 프로젝트에서 발생한 이벤트를 지정한 URL 로 전송합니다.
+* 모든 API 는 위키 관리자 권한이 필요합니다. (조회 포함)
 
 ### POST /project/v1/projects/{project-id}/wiki-hooks
 
@@ -7120,6 +8501,176 @@ page={}             /* 기본값: 0 */
     * 403 위키 관리자가 아니거나, 사용할 수 없는 상태의 위키인 경우
     * 404 project-id 에 해당하는 위키가 없는 경우
     * 409 저장 중 충돌이 발생한 경우
+    * 429
+    * 500
+
+### GET /project/v1/projects/{project-id}/wiki-hooks
+
+* 위키 Hook 목록 조회
+
+#### Request
+
+* Query
+
+    * enabled: Optional. true \| false. 미지정시 전체
+    * page: Optional. 기본값 0
+    * size: Optional. 기본값 50
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": [
+        {
+            "id": "",                                   /* 위키 Hook id */
+            "url": "",
+            "eventTypes": [ "pageCreated" ],
+            "messageType": "dooray",                    /* dooray | slack */
+            "enabled": true,
+            "createOrganizationMemberId": "",           /* 생성한 멤버 id */
+            "createdAt": "2026-10-28T12:00:00+09:00",   /* ISO8601 */
+            "updateOrganizationMemberId": "",           /* 마지막으로 수정한 멤버 id. 수정 이력이 없으면 null */
+            "updatedAt": "2026-10-28T12:00:00+09:00"    /* ISO8601. 수정 이력이 없으면 null */
+        }
+    ],
+    "totalCount": 1
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 project-id 가 숫자가 아닌 경우
+    * 401
+    * 403 위키 관리자가 아니거나, 사용할 수 없는 상태의 위키인 경우
+    * 404 project-id 에 해당하는 위키가 없는 경우
+    * 429
+    * 500
+
+### GET /project/v1/projects/{project-id}/wiki-hooks/{wiki-hook-id}
+
+* 위키 Hook 단건 조회
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": "",                                       /* 위키 Hook id */
+        "url": "",
+        "eventTypes": [ "pageCreated" ],
+        "messageType": "dooray",                        /* dooray | slack */
+        "enabled": true,
+        "createOrganizationMemberId": "",               /* 생성한 멤버 id */
+        "createdAt": "2026-10-28T12:00:00+09:00",       /* ISO8601 */
+        "updateOrganizationMemberId": "",               /* 마지막으로 수정한 멤버 id. 수정 이력이 없으면 null */
+        "updatedAt": "2026-10-28T12:00:00+09:00"        /* ISO8601. 수정 이력이 없으면 null */
+    }
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 project-id 또는 wiki-hook-id 가 숫자가 아닌 경우
+    * 401
+    * 403 위키 관리자가 아니거나, 사용할 수 없는 상태의 위키인 경우
+    * 404 project-id 에 해당하는 위키가 없거나, wiki-hook-id 에 해당하는 위키 Hook 이 없는 경우 (resultCode -16404002)
+    * 429
+    * 500
+
+### PUT /project/v1/projects/{project-id}/wiki-hooks/{wiki-hook-id}
+
+* 위키 Hook 수정
+* **전체 교체**입니다. 바꾸지 않는 값도 포함해 모든 필드를 보내야 합니다.
+
+    * `enabled` 를 생략하면 false 로 바뀝니다.
+
+#### Request
+
+* Body
+
+```javascript
+{
+    "url": "",                                          /* 필수. https 만 허용 */
+    "eventTypes": [ "pageCreated", "pageUpdated" ],     /* 필수. 검증하지 않으므로 빈 배열이나 미지정시 오류 없이 모든 이벤트 구독이 해제됨 */
+    "messageType": "dooray",                            /* 필수. dooray | slack. 검증하지 않으므로 미지정시 500 */
+    "enabled": true                                     /* 미지정시 false */
+}
+```
+
+* 각 필드의 의미와 허용 값은 POST 와 같습니다.
+* `eventTypes` 와 `messageType` 은 값이 비어 있는지 검증하지 않습니다. 반드시 보내야 하며, 기존 값을 유지하려면 조회한 값을 그대로 보내야 합니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": {
+        "id": ""
+    }
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 project-id 또는 wiki-hook-id 가 숫자가 아닌 경우, url 이 없거나 https 형식이 아닌 경우, 지원하지 않는 eventTypes/messageType 을 보낸 경우
+    * 401
+    * 403 위키 관리자가 아니거나, 사용할 수 없는 상태의 위키인 경우
+    * 404 project-id 에 해당하는 위키가 없거나, wiki-hook-id 에 해당하는 위키 Hook 이 없는 경우 (resultCode -16404002)
+    * 409 저장 중 충돌이 발생한 경우
+    * 429
+    * 500 messageType 을 보내지 않은 경우
+
+### DELETE /project/v1/projects/{project-id}/wiki-hooks/{wiki-hook-id}
+
+* 위키 Hook 삭제
+* Hook 의 발송 로그도 함께 삭제됩니다.
+
+#### Response
+
+* Body
+
+```javascript
+{
+    "header": {
+        "isSuccessful": true,
+        "resultCode": 0,
+        "resultMessage": ""
+    },
+    "result": null
+}
+```
+
+* HTTP 응답코드
+
+    * 200
+    * 400 project-id 또는 wiki-hook-id 가 숫자가 아닌 경우
+    * 401
+    * 403 위키 관리자가 아니거나, 사용할 수 없는 상태의 위키인 경우
+    * 404 project-id 에 해당하는 위키가 없거나, wiki-hook-id 에 해당하는 위키 Hook 이 없는 경우 (resultCode -16404002)
     * 429
     * 500
 
@@ -7574,20 +9125,13 @@ page={}             /* 기본값: 0 */
 
 ```javascript
 {
-    "channelType": "directNotice",
-    "text": "Hello World!!",
-    "organizationMemberId": "1"
+    "text": "Hello World!!",              // 필수(required)
+    "organizationMemberId": "1",          // 필수(required)
+    "notificationText": "Hello World!!"   // 옵션(option)
 }
 ```
 
-<br>
-
-> [!TIP]
-> <span style="color: rgb(10, 48, 105);">"</span>channelType<span style="color: rgb(10, 48, 105);">"</span><span style="color: rgb(207, 34, 46);">:</span> <span style="color: rgb(10, 48, 105);">"directNotice</span>"을 입력하면, 해당 대화방은 메시지 입력이 불가능하고 15일이 지난 메시지는 자동 삭제되는 대화방으로 생성됩니다.
->
-> 이런 옵션이 필요하지 않을 경우에는 <span style="color: rgb(10, 48, 105);">"</span>channelType<span style="color: rgb(10, 48, 105);">"</span><span style="color: rgb(207, 34, 46);">:</span> <span style="color: rgb(10, 48, 105);">"directNotice"</span> 을 제외하고 요청을 보내세요.
-
-<br>
+* notificationText: 푸시 알림 본문. 없거나 공백뿐이면 기존처럼 text 로 알림. 최대 12000자
 
 #### Response
 
@@ -7949,9 +9493,12 @@ page={}             /* 기본값: 0 */
 ```javascript
 {
   "text": "대화방에 보낼 메시지",       // 필수(required)
-  "threadText": "글타래에 보낼 메시지"  // 옵션(option)
+  "threadText": "글타래에 보낼 메시지",  // 옵션(option)
+  "notificationText": "푸시 알림 본문"   // 옵션(option)
 }
 ```
+
+* notificationText: 대화방 메시지(text)의 푸시 알림 본문. 없거나 공백뿐이면 기존처럼 text 로 알림. threadText 에는 적용되지 않음. 최대 12000자
 
 #### Response
 
