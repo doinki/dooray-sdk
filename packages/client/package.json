@@ -1,6 +1,6 @@
 {
   "name": "@dooray-sdk/client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed TypeScript client for the Dooray REST API, runs in browsers and Node.js",
   "keywords": [
     "client",

@@ -1,6 +1,6 @@
 {
   "name": "@dooray-sdk/mcp",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "MCP tools for Dooray projects, tasks, wikis, calendars, the member directory, and the activity feed",
   "keywords": [
     "dooray",

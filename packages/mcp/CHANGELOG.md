@@ -1,5 +1,48 @@
 # @dooray-sdk/mcp
 
+## 0.6.0
+
+### Minor Changes
+
+- [`27b6f16`](https://github.com/doinki/dooray-sdk/commit/27b6f16ad88eb100a912afd60cc2627e4a0a067c) Thanks [@doinki](https://github.com/doinki)! - Respond to calendar event invitations, and make the invitation mail optional.
+
+  - Core: `runCalendarEventRespond` and `CALENDAR_EVENT_RESPONSE_STATUSES` respond to an event invitation with `accepted`, `tentative`, or `declined`. The 403 that the API returns to a member who is neither an attendee nor a CC member (`POLICY_FORBIDDEN_ERROR`) becomes a validation error that explains who can respond; other 403 errors keep their usual handling.
+  - MCP: `calendar_event_respond`, marked destructive because a response replaces the previous one.
+  - `sendMail` on `CalendarEventCreateArgs`, `CalendarEventUpdateArgs`, `calendar_event_create`, and `calendar_event_update`: set it to `false` to skip the mail to attendees.
+
+- [`4bf10e0`](https://github.com/doinki/dooray-sdk/commit/4bf10e02cbda4d02803ffe5290797e0f30e5bdad) Thanks [@doinki](https://github.com/doinki)! - Add comment searches across tasks and wiki pages.
+
+  - Core: `runTaskCommentSearch` and `runWikiCommentSearch` list the comments created in a time range on up to 100 tasks or wiki pages as one list, and `commentCreatedSchema` validates the range. The task search returns comments only, without the system events that the task comment list includes. With `all`, a comment repeated on a later page is dropped.
+  - MCP: `task_comment_search` and `wiki_comment_search`, which take a list of task or wiki page refs as `refs`.
+
+- [`baecf44`](https://github.com/doinki/dooray-sdk/commit/baecf446d44531b6ffba5cf7133be8db01684ac5) Thanks [@doinki](https://github.com/doinki)! - Add a task search across projects.
+
+  - Core: `runTaskSearch` lists the tasks of up to 100 projects (`projectIds`), or searches task titles (`search`) in every project the caller is a member of. It takes exactly one of the two, and rejects `updated` together with `search`, and a `search` that contains `&`, `[`, or `]`, before any request. Each space-separated word of `search` must appear in the title, in any order.
+  - Core: `uniqueIds`, `uniqueById`, and `MAX_ID_LIST_SIZE` in `@dooray-sdk/core/utils`.
+  - MCP: `task_search`. The server instructions point to it for finding a task by title or task number.
+  - Fix: `runTaskList` and `task_list` reject a `search` that contains `[` or `]` before any request, instead of passing on the API's 500 error, which suggested a retry.
+
+- [`9632a0c`](https://github.com/doinki/dooray-sdk/commit/9632a0c2925337d781b836bee9e300a156204622) Thanks [@doinki](https://github.com/doinki)! - Create webhooks through Dooray's separate task-hook and project-hook endpoints, which replace `POST /project/v1/projects/{project-id}/hooks`.
+
+  - **Breaking:** Client: `projectHook` targets `project-hooks` and takes only project events. `ProjectHookCreateBody` no longer has `type` or `option`.
+  - **Breaking:** Client: task events move to the new `projectTaskHook` API with `TaskHookEvent` and `TaskHookCreateBody`. `ProjectHookOption` and `ProjectHookBodyOption` are renamed to `TaskHookOption` and `TaskHookBodyOption`.
+  - Client: both hook APIs add `list`, `get`, and `delete`. `ProjectHookEvent` adds `driveUseFlagChanged` and `wikiUseFlagChanged`. `TaskHookEvent` includes `postAssigneeChanged`, `postCommentDeleted`, `postDeleted`, `postFileCreated`, and `postFileDeleted`, which the API accepts and stores but does not document.
+  - **Breaking:** Core: `HookCreateArgs` no longer has `type`, and `PROJECT_HOOK_TYPES` is removed. `runProjectHookCreate` creates a task hook when every event is a task event (`post*`) and a project hook when every event is a project event, and returns `{ id, type }`. Because each endpoint drops the other kind's events without an error, it rejects a mix of both kinds, an empty event list, and `includeBody` or `embedInlineImages` set to `true` with project events, before any request. It sends `option` only when `includeBody` or `embedInlineImages` is given; otherwise the API's default applies, which includes the body.
+  - Core: `PROJECT_EVENTS` and `TASK_EVENTS` add the events above.
+  - **Breaking:** MCP: `project_hook_create` no longer takes `type`. One call creates one kind of hook; to subscribe to both kinds, call it once per kind.
+
+### Patch Changes
+
+- [`ff92d27`](https://github.com/doinki/dooray-sdk/commit/ff92d27c1d4b748454cdae06f0e518ffe8953c5f) Thanks [@doinki](https://github.com/doinki)! - Rewrite the text that the MCP server shows to agents so that it is consistent and states what an agent needs to call each tool correctly: the server instructions and description, tool titles and descriptions, parameter descriptions, validation messages, the `dooray-mcp://docs/body-syntax` resource, and the error messages and hints from core. Tool names, input schemas, and annotations are unchanged.
+
+  - The body-syntax resource documents project member group mentions and what a mention in a task comment changes: it adds the member to the task's CC and, if needed, to the project, and `->` or `->>` before a mention changes the assignees when the comment is created.
+  - `wiki_list`, `wiki_create`, `wiki_project_file_upload`, and `wiki_project_file_download` describe `ref` as the wiki's `id` from `wiki_project_list`.
+  - `project_list` notes that `@me` drops the membership filter, unlike its default `me`.
+
+- Updated dependencies [[`27b6f16`](https://github.com/doinki/dooray-sdk/commit/27b6f16ad88eb100a912afd60cc2627e4a0a067c), [`4bf10e0`](https://github.com/doinki/dooray-sdk/commit/4bf10e02cbda4d02803ffe5290797e0f30e5bdad), [`baecf44`](https://github.com/doinki/dooray-sdk/commit/baecf446d44531b6ffba5cf7133be8db01684ac5), [`c1a20a5`](https://github.com/doinki/dooray-sdk/commit/c1a20a5bbfcd008271270c1a533a1f26cb94ea14), [`ff92d27`](https://github.com/doinki/dooray-sdk/commit/ff92d27c1d4b748454cdae06f0e518ffe8953c5f), [`9632a0c`](https://github.com/doinki/dooray-sdk/commit/9632a0c2925337d781b836bee9e300a156204622), [`38ba990`](https://github.com/doinki/dooray-sdk/commit/38ba990ef639422efef7b7bc4ec9d952c0370b31)]:
+  - @dooray-sdk/core@0.5.0
+  - @dooray-sdk/client@0.2.0
+
 ## 0.5.0
 
 ### Minor Changes
