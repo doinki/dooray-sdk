@@ -20,6 +20,7 @@ import { ProjectApi } from './api/project/project-api';
 import { ProjectTagApi } from './api/project/tag-api';
 import { ProjectTaskApi } from './api/project/task-api';
 import { ProjectTaskFileApi } from './api/project/task-file-api';
+import { ProjectTaskHookApi } from './api/project/task-hook-api';
 import { ProjectTemplateApi } from './api/project/template-api';
 import { ProjectWorkflowApi } from './api/project/workflow-api';
 import { ResourceApi } from './api/reservation/resource-api';
@@ -59,6 +60,7 @@ export function createDoorayClient(options: DoorayClientOptions) {
     projectTask: () => new ProjectTaskApi(client),
     projectTaskComment: () => new ProjectTaskCommentApi(client),
     projectTaskFile: () => new ProjectTaskFileApi(client),
+    projectTaskHook: () => new ProjectTaskHookApi(client),
     projectTemplate: () => new ProjectTemplateApi(client),
     projectWorkflow: () => new ProjectWorkflowApi(client),
     resource: () => new ResourceApi(client),

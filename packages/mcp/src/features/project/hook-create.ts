@@ -1,7 +1,7 @@
 import type { DoorayApi } from '@dooray-sdk/client';
 import type { HookCreateArgs } from '@dooray-sdk/core';
 import { runProjectHookCreate } from '@dooray-sdk/core';
-import { PROJECT_HOOK_EVENTS, PROJECT_HOOK_TYPES } from '@dooray-sdk/core/constants';
+import { PROJECT_HOOK_EVENTS } from '@dooray-sdk/core/constants';
 import { resolveProjectId } from '@dooray-sdk/core/resolve';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
@@ -20,7 +20,7 @@ const inputSchema = {
   events: z
     .array(z.enum(PROJECT_HOOK_EVENTS))
     .describe(
-      'Events to subscribe to, all from the family chosen by type. Task events are the `post*` values, among them `postWorkflowChanged` (status change), `postUserChanged` (assignee or CC change), and `postSubjectChanged` (title change). Project events are `codeChanged`, `memberChanged`, and `stateChanged`.',
+      'Events to subscribe to, all of one kind. Task events are the `post*` values, among them `postWorkflowChanged` (status change), `postUserChanged` (assignee or CC change), and `postSubjectChanged` (title change). Project events are `codeChanged`, `driveUseFlagChanged`, `memberChanged`, `stateChanged`, and `wikiUseFlagChanged`.',
     ),
   includeBody: z
     .boolean()
@@ -29,10 +29,6 @@ const inputSchema = {
       'Include the task or comment body in the payload; applies only to `postCreated`, `postBodyChanged`, `postCommentCreated`, and `postCommentUpdated` (default: false).',
     ),
   ref: projectScopeShape.ref,
-  type: z
-    .enum(PROJECT_HOOK_TYPES)
-    .optional()
-    .describe('Event family that every entry in events must belong to (default: `task`).'),
   url: z.url().describe('Endpoint URL Dooray POSTs events to; a valid http(s) URL.'),
 } satisfies Record<keyof ProjectScopedArgs<HookCreateArgs>, z.ZodType>;
 
@@ -42,7 +38,7 @@ export function registerProjectHookCreate(server: McpServer, api: DoorayApi): vo
     {
       annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true, readOnlyHint: false },
       description:
-        'Register an outbound webhook for a project so Dooray POSTs the chosen events to url. Webhooks cannot be listed or deleted through this server.',
+        'Register an outbound webhook for a project so Dooray POSTs the chosen events to url. Task events (`post*`) create a task hook and project events create a project hook; to subscribe to both kinds, call once per kind. Webhooks cannot be listed or deleted through this server.',
       inputSchema,
       title: 'Create project webhook',
     },

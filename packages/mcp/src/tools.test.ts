@@ -156,3 +156,64 @@ test('the largest stream page size is sent to the API', async () => {
   expect(request).toBeInstanceOf(Request);
   expect(Object.fromEntries(new URL((request as Request).url).searchParams)).toEqual({ size: '200' });
 });
+
+function okResponse(result: unknown, extra?: Record<string, unknown>): Response {
+  return Response.json({ header: { isSuccessful: true, resultCode: 0, resultMessage: '' }, result, ...extra });
+}
+
+test('a webhook that mixes task and project events is rejected before any request', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const result = await client.callTool({
+    arguments: {
+      events: ['postCreated', 'stateChanged'],
+      ref: '3100000000000000231',
+      url: 'https://hooks.invalid/atlas',
+    },
+    name: 'project_hook_create',
+  });
+
+  expect(fetch).not.toHaveBeenCalled();
+  expect(readToolErrorPayload(result)).toMatchObject({ error: { code: 'validation' } });
+});
+
+test('project events create a project hook', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okResponse({ id: '3100000000000000901' }));
+  const result = await client.callTool({
+    arguments: {
+      events: ['stateChanged', 'wikiUseFlagChanged'],
+      ref: '3100000000000000231',
+      url: 'https://hooks.invalid/atlas',
+    },
+    name: 'project_hook_create',
+  });
+
+  expect(fetch).toHaveBeenCalledOnce();
+  const [[request]] = fetch.mock.calls;
+  expect(request).toBeInstanceOf(Request);
+  expect(request).toMatchObject({ method: 'POST' });
+  expect(new URL((request as Request).url).pathname).toBe('/project/v1/projects/3100000000000000231/project-hooks');
+  await expect((request as Request).json()).resolves.toEqual({
+    sendEvents: ['stateChanged', 'wikiUseFlagChanged'],
+    url: 'https://hooks.invalid/atlas',
+  });
+  expect(CallToolResultSchema.parse(result).structuredContent).toEqual({ id: '3100000000000000901', type: 'project' });
+});
+
+test('task events create a task hook without the body by default', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okResponse({ id: '3100000000000000902' }));
+  const result = await client.callTool({
+    arguments: { events: ['postCreated'], ref: '3100000000000000231', url: 'https://hooks.invalid/atlas' },
+    name: 'project_hook_create',
+  });
+
+  expect(fetch).toHaveBeenCalledOnce();
+  const [[request]] = fetch.mock.calls;
+  expect(request).toBeInstanceOf(Request);
+  expect(new URL((request as Request).url).pathname).toBe('/project/v1/projects/3100000000000000231/task-hooks');
+  await expect((request as Request).json()).resolves.toEqual({
+    option: { body: { embedInlineImage: false, include: false } },
+    sendEvents: ['postCreated'],
+    url: 'https://hooks.invalid/atlas',
+  });
+  expect(CallToolResultSchema.parse(result).structuredContent).toEqual({ id: '3100000000000000902', type: 'task' });
+});

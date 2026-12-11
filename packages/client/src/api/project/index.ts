@@ -9,5 +9,6 @@ export * from './project-api';
 export * from './tag-api';
 export * from './task-api';
 export * from './task-file-api';
+export * from './task-hook-api';
 export * from './template-api';
 export * from './workflow-api';
