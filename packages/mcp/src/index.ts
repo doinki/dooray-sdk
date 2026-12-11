@@ -23,7 +23,7 @@ const instructions = [
   "- `calendar_*` — calendars and their events, and members' busy hours.",
   "- `stream_list` — view the caller's recent activity across Dooray.",
   '',
-  'Refs: most tools take a `ref` that names the project, task, wiki page, or calendar to act on; each `ref` description lists the forms it accepts. A name or task number is not a ref: look up the id first with project_list, task_list, wiki_list, or calendar_list.',
+  'Refs: most tools take a `ref` that names the project, task, wiki page, or calendar to act on; each `ref` description lists the forms it accepts. A name or task number is not a ref: look up the id first with project_list, task_list, wiki_list, or calendar_list. To find a task by title or task number without knowing its project, use task_search.',
   '',
   'For lists that accept `page` and `size`, request the next page while `paging.hasNext` is true, or pass `all` where the tool offers it. For `stream_list`, pass the returned `cursor` as `before`.',
   '',

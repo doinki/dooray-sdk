@@ -15,6 +15,7 @@ import { registerTaskFileUpload } from './file-upload';
 import { registerTaskFileView } from './file-view';
 import { registerTaskList } from './list';
 import { registerTaskMove } from './move';
+import { registerTaskSearch } from './search';
 import { registerTaskSetAssigneeStatus } from './set-assignee-status';
 import { registerTaskSetParent } from './set-parent';
 import { registerTaskSetStatus } from './set-status';
@@ -23,6 +24,7 @@ import { registerTaskView } from './view';
 
 export function registerTaskTools(server: McpServer, api: DoorayApi): void {
   registerTaskList(server, api);
+  registerTaskSearch(server, api);
   registerTaskView(server, api);
   registerTaskCreate(server, api);
   registerTaskUpdate(server, api);

@@ -4,8 +4,9 @@ import type { TaskListParams as SdkTaskListParams } from '@dooray-sdk/client/pro
 import type { STATUS_CLASSES } from '../../constants/status';
 import type { SORT_OPTIONS } from '../../constants/task';
 import { TASK_SORT_FIELDS } from '../../constants/task';
-import { createMemberIdResolver } from '../../utils/resolve-member-id';
 import { toOrder } from './sort-order';
+import { buildTaskUserFilters } from './task-user-filters';
+import { assertSearchWithoutBrackets } from './title-search';
 
 export type StatusClassInput = (typeof STATUS_CLASSES)[number];
 
@@ -43,6 +44,8 @@ export async function runTaskList(context: TaskListContext) {
     args: { page, projectId, size },
   } = context;
 
+  assertSearchWithoutBrackets(context.args.search);
+
   const params = await buildTaskListArgs(context.args, api);
   const { paging, result } = await api.projectTask.list({
     params: { ...params, page, size },
@@ -53,26 +56,10 @@ export async function runTaskList(context: TaskListContext) {
 }
 
 async function buildTaskListArgs(args: TaskListArgs, api: DoorayApi): Promise<SdkTaskListParams> {
-  const {
-    assignee,
-    author,
-    authorEmail,
-    cc,
-    created,
-    due,
-    milestone,
-    number,
-    parent,
-    search,
-    sort,
-    status,
-    statusClass,
-    tagIds,
-    updated,
-  } = args;
-  const resolveMemberId = createMemberIdResolver(api);
+  const { authorEmail, created, due, milestone, number, parent, search, sort, status, statusClass, tagIds, updated } =
+    args;
 
-  const params: SdkTaskListParams = {
+  return {
     createdAt: created,
     dueAt: due,
     fromEmailAddress: authorEmail,
@@ -85,21 +72,6 @@ async function buildTaskListArgs(args: TaskListArgs, api: DoorayApi): Promise<Sd
     subjects: search,
     tagIds,
     updatedAt: updated,
+    ...(await buildTaskUserFilters(api, args)),
   };
-
-  if (author?.length) {
-    params.fromMemberIds = await Promise.all(author.map((value) => resolveMemberId(value)));
-  }
-  if (assignee?.length) {
-    if (assignee.includes('none')) {
-      params.toMemberSize = 0;
-    } else {
-      params.toMemberIds = await Promise.all(assignee.map((value) => resolveMemberId(value)));
-    }
-  }
-  if (cc?.length) {
-    params.ccMemberIds = await Promise.all(cc.map((value) => resolveMemberId(value)));
-  }
-
-  return params;
 }

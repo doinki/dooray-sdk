@@ -55,6 +55,7 @@ export * from './operations/task/task-file-upload';
 export * from './operations/task/task-file-view';
 export * from './operations/task/task-list';
 export * from './operations/task/task-move';
+export * from './operations/task/task-search';
 export * from './operations/task/task-set-assignee-status';
 export * from './operations/task/task-set-parent';
 export * from './operations/task/task-set-status';

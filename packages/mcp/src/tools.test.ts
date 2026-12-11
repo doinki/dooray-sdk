@@ -161,6 +161,28 @@ function okResponse(result: unknown, extra?: Record<string, unknown>): Response 
   return Response.json({ header: { isSuccessful: true, resultCode: 0, resultMessage: '' }, result, ...extra });
 }
 
+test.for([{}, { projectIds: ['3100000000000000231'], search: 'atlas' }])(
+  'task_search with %j is rejected before any request',
+  async (args) => {
+    const fetch = vi.spyOn(globalThis, 'fetch');
+    const result = await client.callTool({ arguments: args, name: 'task_search' });
+
+    expect(fetch).not.toHaveBeenCalled();
+    expect(readToolErrorPayload(result)).toMatchObject({ error: { code: 'validation' } });
+  },
+);
+
+test.for([
+  { arguments: { search: '[release] notes' }, name: 'task_search' },
+  { arguments: { ref: '3100000000000000231', search: 'release]' }, name: 'task_list' },
+])('$name rejects brackets in search before any request', async ({ arguments: args, name }) => {
+  const fetch = vi.spyOn(globalThis, 'fetch');
+  const result = await client.callTool({ arguments: args, name });
+
+  expect(fetch).not.toHaveBeenCalled();
+  expect(readToolErrorPayload(result)).toMatchObject({ error: { code: 'validation' } });
+});
+
 test('a webhook that mixes task and project events is rejected before any request', async () => {
   const fetch = vi.spyOn(globalThis, 'fetch');
   const result = await client.callTool({
