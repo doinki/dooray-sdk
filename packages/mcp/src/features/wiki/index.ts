@@ -4,6 +4,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { registerWikiCommentCreate } from './comment-create';
 import { registerWikiCommentDelete } from './comment-delete';
 import { registerWikiCommentList } from './comment-list';
+import { registerWikiCommentSearch } from './comment-search';
 import { registerWikiCommentUpdate } from './comment-update';
 import { registerWikiCommentView } from './comment-view';
 import { registerWikiCreate } from './create';
@@ -28,6 +29,7 @@ export function registerWikiTools(server: McpServer, api: DoorayApi): void {
   registerWikiDelete(server, api);
   registerWikiMove(server, api);
   registerWikiCommentList(server, api);
+  registerWikiCommentSearch(server, api);
   registerWikiCommentView(server, api);
   registerWikiCommentCreate(server, api);
   registerWikiCommentUpdate(server, api);

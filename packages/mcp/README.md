@@ -69,8 +69,8 @@ Tools are named `<entity>_<verb>` and share a common set of verbs: `_list` (brow
 
 - **`member_*`** — current user, search, view
 - **`project_*`** — list, view, create, check name; members and member groups; milestones; statuses; tags; templates; categories; email addresses; hooks
-- **`task_*`** — list, search across projects, view, create, update, close, move, set parent / status / assignee status; comments; file attachments
-- **`wiki_*`** — list wikis and pages, view, create, update, delete, move; comments; file attachments; shared links
+- **`task_*`** — list, search across projects, view, create, update, close, move, set parent / status / assignee status; comments, also across tasks; file attachments
+- **`wiki_*`** — list wikis and pages, view, create, update, delete, move; comments, also across pages; file attachments; shared links
 - **`calendar_*`** — list, view, create; events; busy hours
 - **`stream_list`** — list the caller's activity from the past two weeks
 
@@ -82,7 +82,7 @@ Project-, task-, and wiki-scoped tools use a single `ref` argument:
 - a `<projectId>/<id>` pair
 - a Dooray URL
 
-Each tool's `ref` description identifies its scope. For example, `task_list` and `task_create` take a project reference, while `task_view` takes a task reference. On project-scoped tools, a task, drive, or wiki URL resolves to its owning project. Use `project.id` from `wiki_project_list` to list wiki pages and a page ID to read one.
+Each tool's `ref` description identifies its scope. For example, `task_list` and `task_create` take a project reference, while `task_view` takes a task reference. `task_comment_search` and `wiki_comment_search` take `refs`, a list of 1 to 100 task or wiki page references. On project-scoped tools, a task, drive, or wiki URL resolves to its owning project. Use `project.id` from `wiki_project_list` to list wiki pages and a page ID to read one.
 
 Calendar-scoped tools take a 19-digit calendar ID as `ref`. Use `calendarIds` to filter `calendar_event_list`. To view, edit, or delete a listed event, pass its `id` and use its `calendar.id` as `ref`. When deleting, choose the organizer's copy to delete the event or the invitee's copy to decline the invitation.
 

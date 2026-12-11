@@ -239,3 +239,53 @@ test('task events create a task hook without the body by default', async () => {
   });
   expect(CallToolResultSchema.parse(result).structuredContent).toEqual({ id: '3100000000000000902', type: 'task' });
 });
+
+test('task_comment_search resolves each ref and sends the task ids in the body', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okResponse([], { totalCount: 0 }));
+  const result = await client.callTool({
+    arguments: {
+      created: '2026-12-01T09:00:00+09:00~',
+      refs: [
+        '3100000000000000231',
+        '3100000000000000101/3100000000000000232',
+        'https://example.dooray.com/project/tasks/3100000000000000233',
+      ],
+    },
+    name: 'task_comment_search',
+  });
+
+  expect(CallToolResultSchema.parse(result).isError).toBeFalsy();
+  expect(fetch).toHaveBeenCalledOnce();
+  const [[request]] = fetch.mock.calls;
+  expect(request).toBeInstanceOf(Request);
+  expect(request).toMatchObject({ method: 'POST' });
+  const { pathname, searchParams } = new URL((request as Request).url);
+  expect(pathname).toBe('/project/v1/posts/logs/fetch');
+  expect(Object.fromEntries(searchParams)).toEqual({ page: '0', size: '50' });
+  await expect((request as Request).json()).resolves.toEqual({
+    createdAt: '2026-12-01T09:00:00+09:00~',
+    taskIds: ['3100000000000000231', '3100000000000000232', '3100000000000000233'],
+  });
+});
+
+test('wiki_comment_search sends the page ids to the wiki endpoint', async () => {
+  const fetch = vi.spyOn(globalThis, 'fetch').mockResolvedValue(okResponse([], { totalCount: 0 }));
+  await client.callTool({
+    arguments: {
+      created: 'prev-7d',
+      refs: ['3100000000000000101/3100000000000000501', '3100000000000000502'],
+      sort: 'created',
+    },
+    name: 'wiki_comment_search',
+  });
+
+  expect(fetch).toHaveBeenCalledOnce();
+  const [[request]] = fetch.mock.calls;
+  expect(request).toBeInstanceOf(Request);
+  expect(new URL((request as Request).url).pathname).toBe('/wiki/v1/pages/comments/fetch');
+  await expect((request as Request).json()).resolves.toEqual({
+    createdAt: 'prev-7d',
+    order: 'createdAt',
+    pageIds: ['3100000000000000501', '3100000000000000502'],
+  });
+});

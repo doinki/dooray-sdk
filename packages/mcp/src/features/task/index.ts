@@ -5,6 +5,7 @@ import { registerTaskClose } from './close';
 import { registerTaskCommentCreate } from './comment-create';
 import { registerTaskCommentDelete } from './comment-delete';
 import { registerTaskCommentList } from './comment-list';
+import { registerTaskCommentSearch } from './comment-search';
 import { registerTaskCommentUpdate } from './comment-update';
 import { registerTaskCommentView } from './comment-view';
 import { registerTaskCreate } from './create';
@@ -34,6 +35,7 @@ export function registerTaskTools(server: McpServer, api: DoorayApi): void {
   registerTaskSetAssigneeStatus(server, api);
   registerTaskSetParent(server, api);
   registerTaskCommentList(server, api);
+  registerTaskCommentSearch(server, api);
   registerTaskCommentView(server, api);
   registerTaskCommentCreate(server, api);
   registerTaskCommentUpdate(server, api);
