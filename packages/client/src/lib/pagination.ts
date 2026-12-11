@@ -6,6 +6,8 @@ export const DEFAULT_SIZE = 20;
 
 export interface PageParams {
   page?: number;
+  // Most list endpoints document a maximum, usually 100. Those checked live lower a larger value to the maximum without
+  // an error, while `paging` is computed from the size requested, so stay within the maximum.
   size?: number;
 }
 

@@ -79,6 +79,8 @@ export class DriveFileApi {
     );
   }
 
+  // Documented like `getMeta`, but the live API leaves out `annotations` and `parentFile`, and answers 500, not 404, for
+  // an unknown file id.
   public getMetaById({ path }: { path: { fileId: string } }, init?: RestRequestInit) {
     return this.#client.get<DriveFileMetaResponse>(
       {
@@ -225,7 +227,7 @@ export interface DriveFile {
 
 export type DriveFileListParams = {
   parentId?: string;
-  subTypes?: string[];
+  subTypes?: DriveFileSubType[];
   type?: DriveFileType;
 } & PageParams;
 

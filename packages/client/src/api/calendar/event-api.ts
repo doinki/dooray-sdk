@@ -62,6 +62,19 @@ export class CalendarEventApi {
     );
   }
 
+  public setStatus(
+    { body, path }: { body: CalendarEventSetStatusBody; path: { calendarId: string; eventId: string } },
+    init?: RestRequestInit,
+  ) {
+    return this.#client.post<EmptyRestResponse>(
+      {
+        body,
+        path: url`calendar/v1/calendars/${path.calendarId}/events/${path.eventId}/set-status`,
+      },
+      init,
+    );
+  }
+
   public update(
     {
       body,
@@ -140,14 +153,16 @@ export interface CalendarEvent {
   dueDate?: null | string;
   endedAt: null | string;
   files: Array<{ id: string; name: string; size: number | string }> | null;
+  hasOtherAttendees?: boolean;
   id: string;
   location: null | string;
   masterScheduleId: null | string;
+  // Some events without attendees return only `member.organizationMemberId` and `type`.
   me?: {
-    member: { emailAddress: string; name: string; organizationMemberId: string };
-    status: CalendarEventStatus;
+    member: { emailAddress?: string; name?: string; organizationMemberId: string };
+    status?: CalendarEventStatus;
     type: 'member';
-    userType: CalendarEventUserType;
+    userType?: CalendarEventUserType;
   };
   project?: { id: string; name: string };
   recurrenceId: null | string;
@@ -216,6 +231,7 @@ export interface CalendarEventCreateBody {
   location?: string;
   personalSettings?: CalendarEventPersonalSettings;
   recurrenceRule?: CalendarEventRecurrenceRule;
+  sendMail?: boolean;
   startedAt: string;
   subject: string;
   users: {
@@ -252,6 +268,7 @@ export interface CalendarEventUpdateBody {
   location?: string;
   personalSettings?: CalendarEventPersonalSettings;
   recurrenceRule?: CalendarEventRecurrenceRule;
+  sendMail?: boolean;
   startedAt?: string;
   subject?: string;
   users?: {
@@ -263,4 +280,8 @@ export interface CalendarEventUpdateBody {
 
 export interface CalendarEventDeleteBody {
   deleteType?: 'this' | 'whole' | 'wholeFromThis';
+}
+
+export interface CalendarEventSetStatusBody {
+  status: Exclude<CalendarEventStatus, 'not_confirmed'>;
 }

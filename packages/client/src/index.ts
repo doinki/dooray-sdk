@@ -6,6 +6,7 @@ import { StreamApi } from './api/common/stream-api';
 import { ContactApi } from './api/contacts/contact-api';
 import { DriveApi } from './api/drive/drive-api';
 import { DriveFileApi } from './api/drive/file-api';
+import { DriveHookApi } from './api/drive/hook-api';
 import { DriveSharedLinkApi } from './api/drive/shared-link-api';
 import { MessengerChannelApi } from './api/messenger/channel-api';
 import { MessengerMessageApi } from './api/messenger/message-api';
@@ -44,6 +45,7 @@ export function createDoorayClient(options: DoorayClientOptions) {
     contact: () => new ContactApi(client),
     drive: () => new DriveApi(client),
     driveFile: () => new DriveFileApi(client),
+    driveHook: () => new DriveHookApi(client),
     driveSharedLink: () => new DriveSharedLinkApi(client),
     incomingHook: () => new IncomingHookApi(client),
     member: () => new MemberApi(client),

@@ -103,7 +103,7 @@ export class DoorayClient {
   async #request<T extends RestResponse>(args: RestRequestArgs, init?: Omit<RequestInit, 'body'>): Promise<T> {
     const { request, response } = await this.requestRaw(args, init);
 
-    const data = parseJson(await response.text());
+    const data = normalizeResultMessage(parseJson(await response.text()));
 
     if (!isRestResponse(data)) {
       throw await this.#notifyAndCreateError(request, response, makeContractViolationRestResponse('unexpected-shape'));
@@ -132,7 +132,21 @@ export class DoorayClient {
     return this.#request<T>(args, { ...init, method: 'POST' });
   }
 
-  public async getPaginated<T extends { totalCount?: number | string } & RestResponse>(
+  public getPaginated<T extends { totalCount?: number | string } & RestResponse>(
+    args: { params?: PageParams } & Omit<RestRequestArgs, 'params'>,
+    init?: Omit<RequestInit, 'body'>,
+  ): Promise<PaginatedResponse<T>> {
+    return this.#requestPaginated<T>(args, init);
+  }
+
+  public postPaginated<T extends { totalCount?: number | string } & RestResponse>(
+    args: { params?: PageParams } & Omit<RestRequestArgs, 'params'>,
+    init?: RestRequestInit,
+  ): Promise<PaginatedResponse<T>> {
+    return this.#requestPaginated<T>(args, { ...init, method: 'POST' });
+  }
+
+  async #requestPaginated<T extends { totalCount?: number | string } & RestResponse>(
     args: { params?: PageParams } & Omit<RestRequestArgs, 'params'>,
     init?: Omit<RequestInit, 'body'>,
   ): Promise<PaginatedResponse<T>> {
@@ -208,14 +222,26 @@ function isRedirectStatus(status: number): boolean {
   return status === HTTP_STATUS_TEMPORARY_REDIRECT || status === HTTP_STATUS_PERMANENT_REDIRECT;
 }
 
+// `POST /project/v1/posts/logs/fetch` answers success with `resultMessage: null`; read it as an empty message.
+function normalizeResultMessage(data: unknown): unknown {
+  if (isObjectLike(data) && isObjectLike(data.header) && data.header.resultMessage === null) {
+    return { ...data, header: { ...data.header, resultMessage: '' } };
+  }
+  return data;
+}
+
 async function resolveErrorRestResponse(response: Response): Promise<RestResponse> {
   if (response.headers.get(CONTENT_TYPE_HEADER)?.includes(JSON_MIME_TYPE)) {
     try {
-      const data: unknown = await response.clone().json();
+      const data = normalizeResultMessage(await response.clone().json());
       if (isRestResponse(data)) {
         return data;
       }
-      // Some endpoints send an error header that carries only `resultMessage`.
+      // Some endpoints send an error header that carries only `resultMessage`. For example, on a tenant without a paid
+      // plan, most endpoints answer HTTP 401 with `SUBSCRIPTION_NOT_ALLOWED_BECAUSE_PAYMENT_FREE`, which surfaces as
+      // `resultCode` -401. Checked live on the read endpoints of the project, wiki, calendar, drive, messenger, and
+      // reservation APIs and on member and incoming-hook lookups. On such a tenant, `members/me`, streams, and contacts
+      // answer HTTP 500 instead, without that message.
       if (isObjectLike(data) && isObjectLike(data.header) && typeof data.header.resultMessage === 'string') {
         return makeHttpErrorRestResponse(response, data.header.resultMessage);
       }

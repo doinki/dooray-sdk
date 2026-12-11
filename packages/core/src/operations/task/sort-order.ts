@@ -1,11 +1,14 @@
-export function toOrder(sort: string | undefined, fields: Readonly<Record<string, string>>): string | undefined {
+// Typed so that the result is one of the API's order values (`createdAt`, `-postDueAt`, …), not any string.
+export function toOrder<K extends string, F extends string>(
+  sort: `-${K}` | K | undefined,
+  fields: Readonly<Record<K, F>>,
+): `-${F}` | F | undefined {
   if (!sort) {
     return;
   }
 
   const desc = sort.startsWith('-');
-  const base = desc ? sort.substring(1) : sort;
-  const field = fields[base] ?? base;
+  const field = fields[(desc ? sort.substring(1) : sort) as K];
 
   return desc ? `-${field}` : field;
 }

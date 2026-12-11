@@ -115,6 +115,7 @@ export interface DriveSharedLinkCreateResponse extends RestResponse {
   };
 }
 
+// Undocumented, but the API pages this list with `page` and `size`.
 export type DriveSharedLinkListParams = {
   valid?: boolean;
 } & PageParams;

@@ -16,7 +16,7 @@ export async function runStreamList({ api, args }: StreamListContext) {
   const { cursor, result } = await api.stream.list({
     params: { before: args.before, read: args.read, size: args.size },
   });
-  // The API returns undocumented `unknown` items that carry no payload.
+  // Activities of other kinds come as `unknown` items with no payload; the docs say to ignore them.
   const data: Array<Exclude<StreamItem, { type: 'unknown' }>> = result.filter((item) => item.type !== 'unknown');
 
   // The API can return an empty page that still has a cursor, so only a missing cursor ends the stream.

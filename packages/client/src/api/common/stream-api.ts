@@ -34,16 +34,19 @@ export interface StreamScheduleUser {
   type: 'member';
 }
 
-export type StreamPostUser =
-  | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
-  // Group recipients are returned without a payload.
-  | { type: 'group' }
-  | StreamUser;
+export interface StreamEmailUser {
+  emailUser: { emailAddress: string; name: null | string };
+  type: 'emailUser';
+}
+
+// Group recipients are returned without a payload.
+export type StreamPostUser = { type: 'group' } | StreamEmailUser | StreamUser;
 
 export interface StreamEvent {
   body: { content: string; mimeType: null | string };
   createdAt: string;
-  creator: { member: { isBot?: boolean } & StreamMember; type: 'member' };
+  // An email user for comments that came in by email, and missing for some comments.
+  creator?: { member: { isBot?: boolean } & StreamMember; type: 'member' } | StreamEmailUser;
   id: string;
   postId: string;
   read: boolean;
@@ -67,7 +70,8 @@ export interface StreamMail {
   id: string;
   sentAt: string;
   subject: string;
-  users: { from: { emailUser: { emailAddress: string; name: string }; type: 'emailUser' } };
+  // Documented with a string `name`, but the live API returns `null` when the sender has no display name.
+  users: { from: StreamEmailUser };
 }
 
 export interface StreamPage {
@@ -89,7 +93,7 @@ export interface StreamPageComment {
   id: string;
   pageId: string;
   read: boolean;
-  wikiId: string;
+  wikiId: null | string;
 }
 
 export interface StreamPost {
@@ -148,7 +152,7 @@ export type StreamItem =
   | { post: StreamPost; type: 'post' }
   | { project: StreamProject; type: 'project' }
   | { schedule: StreamSchedule; type: 'schedule' }
-  // Undocumented: the live API also returns items that have only `type: 'unknown'` and no payload.
+  // Activities of any other kind come with only `type: 'unknown'` and no payload.
   | { type: 'unknown' };
 
 export interface StreamListParams {

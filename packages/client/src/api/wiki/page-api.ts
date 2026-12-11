@@ -137,7 +137,7 @@ export interface WikiPageReferrer {
 }
 
 export interface WikiPageSummary {
-  creator: { member: { name?: string; organizationMemberId: string }; type: 'member' };
+  creator: { member: { organizationMemberId: string }; type: 'member' };
   id: string;
   parentPageId?: string;
   root: boolean;
@@ -149,8 +149,8 @@ export interface WikiPageSummary {
 export interface WikiPage {
   body: { content: string; mimeType: 'text/x-markdown' };
   createdAt: string;
-  creator: { member: { name?: string; organizationMemberId: string }; type: 'member' };
-  files: Array<{ attachFileId?: string; id: string; name: string; size: number }>;
+  creator: { member: { organizationMemberId: string }; type: 'member' };
+  files: Array<{ attachFileId: string; id: string; name: string; size: number }>;
   id: string;
   images: Array<{ attachFileId?: string; id: string; name: string; size: number }>;
   parentPageId?: null | string;

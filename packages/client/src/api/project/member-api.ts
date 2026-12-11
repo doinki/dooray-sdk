@@ -84,5 +84,6 @@ export interface ProjectMemberAddBody {
 }
 
 export interface ProjectMemberAddResponse extends RestResponse {
+  // Documented as `{ id }`, but the live API returns this, also when the member already has the role.
   result: { organizationMemberId: null; role: ProjectMemberAssignableRole };
 }

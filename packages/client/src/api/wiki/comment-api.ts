@@ -67,6 +67,16 @@ export class WikiCommentApi {
     );
   }
 
+  public listByPages(
+    { body, params }: { body: WikiCommentListByPagesBody; params?: WikiCommentListByPagesParams },
+    init?: RestRequestInit,
+  ) {
+    return this.#client.postPaginated<WikiCommentListByPagesResponse>(
+      { body, params, path: 'wiki/v1/pages/comments/fetch' },
+      init,
+    );
+  }
+
   public update(
     {
       body,
@@ -122,4 +132,37 @@ export interface WikiCommentDetailResponse extends RestResponse {
 
 export interface WikiCommentUpdateBody {
   body: WikiCommentBodyInput;
+}
+
+export interface WikiCommentAcrossPages {
+  body: { content: string; mimeType: 'text/x-markdown' };
+  createdAt: string;
+  creator: { member: { organizationMemberId: string }; type: 'member' };
+  files: Array<{
+    createdAt: string;
+    creator: { member: { organizationMemberId: string }; type: 'member' };
+    id: string;
+    mimeType: string;
+    name: string;
+    size: number;
+  }>;
+  id: string;
+  modifiedAt: string;
+  page: { id: string; wiki: { id: string; projectId: string } };
+}
+
+export interface WikiCommentListByPagesBody {
+  // A start is required: `{from}~`, `{from}~{to}`, `today`, `thisweek`, or `prev-{N}d`. Comments made exactly at
+  // either bound are left out.
+  createdAt: string;
+  order?: '-createdAt' | 'createdAt';
+  // 1 to 100 page ids. Pages the caller cannot read are left out without an error.
+  pageIds: string[];
+}
+
+// Without `size`, the client sends its usual 20, not the API's own default of 100.
+export type WikiCommentListByPagesParams = PageParams;
+
+export interface WikiCommentListByPagesResponse extends CountedRestResponse {
+  result: WikiCommentAcrossPages[];
 }

@@ -67,6 +67,16 @@ export class ProjectTaskCommentApi {
     );
   }
 
+  public listByTasks(
+    { body, params }: { body: TaskCommentListByTasksBody; params?: TaskCommentListByTasksParams },
+    init?: RestRequestInit,
+  ) {
+    return this.#client.postPaginated<TaskCommentListByTasksResponse>(
+      { body, params, path: 'project/v1/posts/logs/fetch' },
+      init,
+    );
+  }
+
   public update(
     {
       body,
@@ -111,7 +121,8 @@ export interface TaskComment {
 }
 
 export type TaskCommentListParams = {
-  order?: string;
+  // The API ignores any other value without an error and lists oldest first.
+  order?: '-createdAt' | 'createdAt';
 } & PageParams;
 
 export interface TaskCommentListResponse extends CountedRestResponse {
@@ -139,4 +150,43 @@ export interface TaskCommentCreateResponse extends RestResponse {
 export interface TaskCommentUpdateBody {
   attachFileIds?: string[];
   body: TaskCommentBodyInput;
+}
+
+export type TaskCommentCreatorRef =
+  | { emailUser: { emailAddress: string; name: null | string }; type: 'emailUser' }
+  | { member: { organizationMemberId: string }; type: 'member' };
+
+export interface TaskCommentAcrossTasks {
+  body: { content: string; mimeType: 'text/html' | 'text/x-markdown' };
+  createdAt: string;
+  creator: TaskCommentCreatorRef;
+  files: Array<{
+    createdAt: string;
+    creator: TaskCommentCreatorRef;
+    id: string;
+    mimeType: string;
+    name: string;
+    size: number;
+  }>;
+  id: string;
+  // Documented as a string, but the live API returns `null` for most comments.
+  modifiedAt: null | string;
+  task: { id: string; project: { id: string } };
+  type: 'comment';
+}
+
+export interface TaskCommentListByTasksBody {
+  // A start is required: `{from}~`, `{from}~{to}`, `today`, `thisweek`, `prev-{N}d`, or `next-{N}d`. Comments made
+  // exactly at either bound are left out.
+  createdAt: string;
+  order?: '-createdAt' | 'createdAt';
+  // 1 to 100 task ids. Tasks the caller cannot read are left out without an error.
+  taskIds: string[];
+}
+
+// Without `size`, the client sends its usual 20, not the API's own default of 100.
+export type TaskCommentListByTasksParams = PageParams;
+
+export interface TaskCommentListByTasksResponse extends CountedRestResponse {
+  result: TaskCommentAcrossTasks[];
 }

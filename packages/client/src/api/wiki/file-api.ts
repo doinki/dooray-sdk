@@ -69,10 +69,12 @@ export type WikiFileType = 'general' | 'inline_image';
 export interface WikiFile {
   attachFileId: string;
   createdAt: string;
+  // Undocumented, but always returned.
   extension: string;
   id: string;
   mimeType: string;
   name: string;
+  // Undocumented: returned only for a page file, where it equals `id`, and `id` differs from `attachFileId`.
   pageFileId?: string;
   size: number;
   type: WikiFileType;

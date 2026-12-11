@@ -74,6 +74,10 @@ export class ProjectTaskApi {
     );
   }
 
+  public listAcrossProjects({ params }: { params: TaskListAcrossProjectsParams }, init?: RestRequestInit) {
+    return this.#client.getPaginated<TaskListResponse>({ params, path: 'project/v2/projects/*/posts' }, init);
+  }
+
   public move(
     {
       body,
@@ -204,6 +208,7 @@ export interface TaskSummary {
   createdAt: string;
   dueDate?: null | string;
   dueDateFlag?: boolean;
+  // Closing the task overwrites it with the completion time.
   endedAt?: string;
   estimatedDays?: number;
   fileIdList: string[];
@@ -275,6 +280,7 @@ export interface Task {
   createdAt: string;
   dueDate?: null | string;
   dueDateFlag?: boolean;
+  // Closing the task overwrites it with the completion time.
   endedAt?: string;
   estimatedDays?: number;
   fileIdList?: string[];
@@ -341,6 +347,15 @@ export interface Task {
   workflowClass: TaskWorkflowClass;
 }
 
+// The API ignores any other value without an error and falls back to its default order.
+export type TaskListOrder =
+  | '-createdAt'
+  | '-postDueAt'
+  | '-postUpdatedAt'
+  | 'createdAt'
+  | 'postDueAt'
+  | 'postUpdatedAt';
+
 export type TaskListParams = {
   ccMemberIds?: string[];
   createdAt?: string;
@@ -348,18 +363,52 @@ export type TaskListParams = {
   fromEmailAddress?: string;
   fromMemberIds?: string[];
   milestoneIds?: string[];
-  order?: string;
+  order?: TaskListOrder;
   parentPostId?: string;
   postNumber?: number;
   postWorkflowClasses?: TaskWorkflowClass[];
   postWorkflowIds?: string[];
-  // A single substring of the title, not a list; the API does not split it on commas.
+  // A single substring of the title, not a list; the API does not split it on commas, and answers 500 to `[` or `]`.
   subjects?: string;
   tagIds?: string[];
   toMemberIds?: string[];
   toMemberSize?: 0 | 1;
   updatedAt?: string;
 } & PageParams;
+
+// Leaves out `milestoneIds`, `parentPostId`, `postNumber`, `postWorkflowIds`, `tagIds`, and `workflowIds`: project-scoped
+// ids that the docs advise against across projects.
+export type TaskListAcrossProjectsFilterParams = {
+  ccMemberIds?: string[];
+  createdAt?: string;
+  dueAt?: string;
+  fromMemberIds?: string[];
+  order?: TaskListOrder;
+  postWorkflowClasses?: TaskWorkflowClass[];
+  toMemberIds?: string[];
+} & PageParams;
+
+// Takes exactly one of `projectIds` and `subjects`: the API rejects both or neither with 400. Either way, only
+// projects the caller is a member of are searched. `totalCount` stops at 10000.
+export type TaskListAcrossProjectsParams =
+  | ({
+      fromEmailAddress?: string;
+      // 1 to 100 project ids.
+      projectIds: string[];
+      subjects?: never;
+      toMemberSize?: 0 | 1;
+      updatedAt?: string;
+    } & TaskListAcrossProjectsFilterParams)
+  | ({
+      projectIds?: never;
+      // Searches titles, case-insensitively: every space-separated word must appear, in any order, as a whole word or
+      // part of one. The API rejects `&` with 400 and answers 500 to `[` or `]`.
+      subjects: string;
+      // Only `0` (no assignees) has an effect.
+      toMemberSize?: 0;
+      // Rejected with 400 when searching by `subjects`.
+      updatedAt?: never;
+    } & TaskListAcrossProjectsFilterParams);
 
 export interface TaskListResponse extends CountedRestResponse {
   result: TaskSummary[];
@@ -370,7 +419,8 @@ export interface TaskDetailResponse extends RestResponse {
 }
 
 export interface TaskCreateBody {
-  body: TaskBody;
+  // Documented as required, but the live API creates the task with an empty Markdown body without it.
+  body?: TaskBody;
   dueDate?: null | string;
   dueDateFlag?: boolean;
   endedAt?: null | string;
@@ -399,7 +449,8 @@ export interface TaskUpdateBody {
   subject?: string;
   tagIds?: string[];
   users?: TaskUsersInput;
-  // Checked only when `body` is sent; a mismatch is rejected with 400.
+  // Checked only when `body` is sent. Documented as 409 on a mismatch, but the live API answers 400
+  // (`USER_INVALID_TASK_OVERWRITE`). No read endpoint returns the current version.
   version?: number;
 }
 
@@ -429,6 +480,7 @@ export interface TaskSetParentResponse extends RestResponse {
 
 export interface TaskMoveBody {
   includeSubPosts?: boolean;
+  // A move to the project the task is already in is rejected with 400 (`USER_INVALID_TASK_MOVE_POSITION`).
   targetProjectId?: string;
 }
 

@@ -30,6 +30,8 @@ export class MemberApi {
   }
 }
 
+// Documented as requiring `externalEmailAddresses`, but the live API takes any one of these filters. With none, it
+// answers 400 ("Query params can not be empty").
 export type MemberSearchParams = {
   externalEmailAddresses?: string[];
   idProviderUserId?: string;

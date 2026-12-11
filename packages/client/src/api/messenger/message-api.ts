@@ -81,7 +81,10 @@ export class MessengerMessageApi {
 }
 
 export interface MessageSendDirectBody {
+  // Dropped from the main API docs, but the direct-send guide still documents it (as `type`).
   channelType?: 'directNotice';
+  // Push notification text, up to 12,000 characters. Notifications show `text` when it is missing or blank.
+  notificationText?: string;
   organizationMemberId: string;
   text: string;
 }
@@ -129,6 +132,8 @@ export interface MessageReplyResponse extends RestResponse {
 }
 
 export interface MessageSendWithThreadBody {
+  // Push notification text for `text`, not `threadText`, up to 12,000 characters. Defaults to `text`.
+  notificationText?: string;
   text: string;
   threadText?: string;
 }
